@@ -151,3 +151,17 @@ it("keeps a combined home check and bonus roll reproducible", () => {
     ]);
   }
 });
+it("protects the only copy of a manual when a full hand sends it to supplies", () => {
+  let g = start(0, 416);
+  for (const actions of [
+    ...solutions[0].slice(0, 2),
+    ["take:vol2", "search:blank"],
+    ["put:vol2"],
+    ["take:notes", "take:vol2"],
+  ])
+    g = finish(actions.reduce(act, g));
+  expect(g.supply).toContain("vol2");
+  expect(level(g, 0)).toBe(1);
+  expect(g.players[0].hand).toContain("blank");
+  expect(act(g, "copy:vol2") === g).toBe(true);
+});

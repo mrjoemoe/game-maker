@@ -81,3 +81,58 @@ test("416: stepping through every room ends with the actual discoveries", async 
     "Alice learned Weaving I.",
   );
 });
+
+test("87: clear the Observatory and complete the lens after leaving the kit behind", async ({
+  page,
+}) => {
+  await deal(page, 87, 1);
+  await turn(page, solutions[1][0]);
+  await turn(page, solutions[1][1]);
+  await turn(page, ["take:vol2"]);
+  await turn(page, solutions[1][3]);
+  await page.getByTestId("cardlens").click();
+  await expect(page.getByTestId("put:lens")).toBeDisabled();
+  await expect(page.getByRole("dialog")).toContainText(/writing kit/i, {
+    timeout: 1000,
+  });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Show a hint" }).click();
+  await expect(page.getByRole("dialog")).toContainText(/writing kit/i);
+  await page.keyboard.press("Escape");
+  await turn(page, ["take:notes", "put:lens"]);
+  for (let n = 6; n <= 9; n++) await turn(page, []);
+  await expect(page.getByRole("dialog")).toContainText("History restored");
+});
+test("running out of time explains the missing lesson and what to retry", async ({
+  page,
+}) => {
+  await deal(page, 416);
+  for (let n = 1; n < 9; n++) await turn(page, []);
+  await page.getByRole("button", { name: "Show a hint" }).click();
+  await expect(page.getByRole("dialog")).toContainText(/4 turns/, {
+    timeout: 1000,
+  });
+  await page.keyboard.press("Escape");
+  await turn(page, []);
+  const end = page.getByRole("dialog");
+  await expect(end).toContainText("History unsettled");
+  await expect(end).toContainText("56 points");
+  await expect(end).toContainText("Library");
+  await page.getByTestId("retry").click();
+  await expect(page.getByTestId("cardprimer")).toBeVisible();
+});
+test("a full hand sends a protected manual to the Courtyard without duplicating it", async ({
+  page,
+}) => {
+  await deal(page, 416);
+  for (const moves of solutions[0].slice(0, 2)) await turn(page, moves);
+  await turn(page, ["take:vol2", "search:blank"]);
+  await turn(page, ["put:vol2"]);
+  await choose(page, "take:notes");
+  await choose(page, "take:vol2");
+  await page.getByRole("button", { name: "Rewrite history" }).click();
+  await turn(page, []);
+  await page.getByTestId("cardblank").click();
+  await expect(page.getByTestId("copy:vol2")).toBeDisabled({ timeout: 1000 });
+  await expect(page.getByRole("dialog")).toContainText("Courtyard");
+});

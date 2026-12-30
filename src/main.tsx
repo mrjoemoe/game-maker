@@ -62,7 +62,13 @@ import {
 } from "./game";
 import { Face, Art } from "./art";
 import { Board, Mini, HandCard, Tip, dice } from "./board";
-import { clue, lessonPlan, reminder } from "./guidance";
+import {
+  blockedProject,
+  clue,
+  lessonPlan,
+  reminder,
+  retryTip,
+} from "./guidance";
 import { frame, summary } from "./playback";
 import "./style.css";
 
@@ -167,6 +173,10 @@ function App() {
   const ops = options(g);
   const active = hover >= 0 ? hover : resident;
   const selected = card(key, g.mission);
+  const advice =
+    modal === "card" && !view && !log && !g.done
+      ? (lessonPlan(g, key)?.text ?? blockedProject(g, key))
+      : undefined;
   const arrival = resident >= 0 ? destination(g, resident) : undefined;
   const index = g.mission + "-" + g.seed;
   const checklist = goals(g, g.done || !view ? 2 : e);
@@ -946,9 +956,7 @@ function App() {
                 {g.protected.includes(key) && "· Protected through time"}
               </h4>
               <p>{selected.info}</p>
-              {modal === "card" && !view && !log && lessonPlan(g, key) && (
-                <p className="suggestion">{lessonPlan(g, key)?.text}</p>
-              )}
+              {advice && <p className="suggestion">{advice}</p>}
               {view ? (
                 <button
                   className="link"
@@ -1121,7 +1129,19 @@ function App() {
                 </small>
               </div>
               {tasks}
+              {!completed && (
+                <p className="suggestion">
+                  <strong>Next time · </strong>
+                  {retryTip(g)}
+                </p>
+              )}
               <h4>Final Future · {completed ? 100 : 0} points</h4>
+              {!completed && (
+                <small>
+                  All three goals earn the 100 points and qualify for a personal
+                  best.
+                </small>
+              )}
               {bonuses(g).map(([title, ok]) => (
                 <p key={title}>
                   {ok ? "✓ +20" : "○ +0"} · {title}

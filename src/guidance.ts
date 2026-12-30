@@ -7,6 +7,7 @@ import {
   level,
   path,
   player,
+  supplyHint,
   threshold,
   type Game,
 } from "./game";
@@ -18,7 +19,7 @@ export function lessonPlan(g: Game, key: string) {
   const m = missions[g.mission],
     p = player(g);
   if (!n || !p.hand.includes(key) || level(g, m.author) !== n - 1) return;
-  const projectRoom = g.mission === 1 ? 3 : g.mission === 2 ? 11 : 9;
+  const projectRoom = projectSite(g);
   const choices = rooms
     .flatMap((_, r) => {
       if (
@@ -62,6 +63,87 @@ export function lessonPlan(g: Game, key: string) {
   };
 }
 
+const projectSite = (g: Game) =>
+  g.mission === 1 ? 3 : g.mission === 2 ? 11 : 9;
+const materials = (g: Game) =>
+  g.mission === 1 ? ["lens"] : g.mission === 2 ? ["seed"] : ["loom", "silk"];
+const targetRank = (g: Game) => (g.mission === 1 ? 2 : 3);
+
+export function blockedProject(g: Game, key?: string) {
+  const site = projectSite(g);
+  const room = g.placed.filter((x) => x.room === site);
+  const missing = materials(g).filter((k) => !room.some((x) => x.key === k));
+  if (
+    !missing.length ||
+    (key && !missing.includes(key)) ||
+    room.length + missing.length <= 3
+  )
+    return;
+  const kit = room.find((x) => x.key === "notes");
+  if (kit && g.protected.includes("vol" + targetRank(g))) {
+    const when = kit.era > era(g) ? " in the Present" : "";
+    return (
+      "Take the writing kit from the " +
+      rooms[site] +
+      when +
+      " to make space for " +
+      missing.map((k) => card(k, g.mission).name).join(" and ") +
+      ". Your book is protected."
+    );
+  }
+  return (
+    "The " +
+    rooms[site] +
+    " needs " +
+    (room.length + missing.length - 3) +
+    " more free slot" +
+    (room.length + missing.length === 4 ? "" : "s") +
+    ". Keep the lessons in place and move other items."
+  );
+}
+
+export function retryTip(g: Game) {
+  const m = missions[g.mission];
+  const rank = level(g, m.author, 2);
+  if (!rank)
+    return (
+      "Start with the " +
+      m.skill +
+      " primer in the " +
+      rooms[homes[m.author]] +
+      " on turn 1. " +
+      names[m.author] +
+      " always learns there."
+    );
+  if (rank < targetRank(g))
+    return (
+      "Use the writing kit in the Present, then bring " +
+      card("vol" + (rank + 1), g.mission).name +
+      " back from the Future. Each lesson needs its own turn."
+    );
+  if (g.mission === 1 && burnt(g, 2))
+    return "Collect Practical Optics before removing the flame, or protect the Library with a fireguard.";
+  const project = g.mission === 1 ? "cold" : g.mission === 2 ? "rose" : "dress";
+  if (!has(g, project, 2))
+    return (
+      blockedProject(g) ||
+      "Place " +
+        materials(g)
+          .map((k) => card(k, g.mission).name)
+          .join(" and ") +
+        " in the " +
+        rooms[projectSite(g)] +
+        ". Finish the last lesson a turn before crafting."
+    );
+  if (g.mission === 3 && !has(g, "bell", 2))
+    return "Save two actions in the Grand Hall to repair the bell.";
+  return (
+    "Send the invitation by turn 7 so everyone has time to reach the " +
+    rooms[m.target] +
+    "."
+  );
+}
+
 export function reminder(g: Game) {
   const m = missions[g.mission],
     p = player(g);
@@ -79,7 +161,7 @@ export function reminder(g: Game) {
   if (
     era(g) === 2 &&
     kit &&
-    p.hand.includes(m.skill === "Optics" ? "vol2" : "vol3") &&
+    p.hand.includes("vol" + targetRank(g)) &&
     kit.room === homes[m.author]
   ) {
     return (
@@ -114,9 +196,22 @@ export function clue(g: Game) {
       return "The Future Library is safe and the lens is finished. Keep the lessons and the lens in place. Bank your remaining actions.";
     return "Your Future goals are met. Keep the project in place and check that guests will stay at the celebration.";
   }
+  const target = targetRank(g);
+  // Use the most advanced era as a lower bound. Future lessons might
+  // already exist even when they have not yet happened in the current Past.
+  const needed = target - level(g, m.author, 2) + 1;
+  const remaining = 10 - g.turn;
+  if (needed > remaining)
+    return (
+      "The remaining lessons and project need at least " +
+      needed +
+      " turns. You have " +
+      remaining +
+      " left. On a retry, " +
+      retryTip(g).replace(/^./, (c) => c.toLowerCase())
+    );
   const tip = reminder(g);
   if (tip) return tip;
-  const target = g.mission === 1 ? 2 : 3;
   const invite =
     !g.invited && p.hand.includes("invite") && g.mission !== 1
       ? " Send the invitation so your guests start walking."
@@ -167,6 +262,7 @@ export function clue(g: Game) {
         (rank === 2 ? invite : "")
       );
     }
+    if (g.supply.includes(key)) return supplyHint(g, key);
     if (!rank)
       return "Find the primer in the Courtyard supplies or undo its removal.";
     if (e === 2) {
@@ -192,6 +288,10 @@ export function clue(g: Game) {
       " will write the next manual there."
     );
   }
+  const blocked = blockedProject(g);
+  if (blocked) return blocked;
+  const away = materials(g).find((k) => g.supply.includes(k));
+  if (away) return supplyHint(g, away);
   if (g.mission === 1)
     return "Place the crystal lens in the Observatory and keep the Library safe from the flame.";
   if (g.mission === 3 && !has(g, "bell", 2) && !g.boost.repair)
@@ -204,8 +304,8 @@ export function clue(g: Game) {
         rooms[m.target] +
         "."
     );
-  const r = project === "rose" ? 11 : 9;
-  const missing = (project === "rose" ? ["seed"] : ["loom", "silk"]).filter(
+  const r = projectSite(g);
+  const missing = materials(g).filter(
     (k) => !g.placed.some((x) => x.key === k && x.era <= e),
   );
   const ready = threshold(g, r, m.author) === 1;

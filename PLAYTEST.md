@@ -32,3 +32,11 @@ I ran seven more full browser games after the first recovery run. I checked the 
 | 416 | History unsettled, 56. Passing every turn earned unused-action points. The last clue still suggested a first lesson even though three lessons and sewing need four separate turns. |
 
 A separate rules stress run played 500 deterministic deals with 11,655 legal actions over 4,500 turns. It checked card uniqueness, hand and action limits, repeatable room resolution without mutating the input, and consistent skill levels across eras. All passed. These simulated deals are separate from browser runs.
+
+## Third retest · Other ways to lose
+
+I replayed the eight routes above and in the baseline, including the original hard route, plus three detours. I checked the ending and replay on eleven complete games. For the phone detour I restarted after the test tried to tap an individual supply card. On small screens the Supplies heading opens the list.
+
+- **History restored.** The lens recovery on deal 87 went from 68 to 186. I took the kit on turn five, placed the lens, then passed the remaining turns. The clue and card agreed. The standard deals stayed at 416 → 161, 617 → 161, 45 → 187, 300 → 157, 808 → 162 and 2 → 182. Leaving the bell repair to turn nine on deal 403 also worked, scoring 158.
+- **History unsettled.** Passing all turns still scored 56 and now explained the time limit. On deal 416 with a full hand I sent Practical Weaving to supplies, opened Supplies on a phone and collected the same book. I lost with 57 after delaying research. The writing kit clue on turn eight missed the fact that a new book would arrive too late.
+- **History unsettled.** On deal 23 I held the invitation. The turn-eight hint proposed two placements, preparation and an invitation for five actions. I spent the four on crafting. On turn nine Alice was three doors away and the invitation only gave her two. I finished with 62. On a 720-pixel-high screen I had to scroll to see the entire row of retry controls.

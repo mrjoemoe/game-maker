@@ -42,3 +42,7 @@ Only the final Future decides victory. Completing the main objective earns 100 p
 ## When a room looks full
 
 Three slots are shared across the room’s history. An hourglass in a slot marks an item placed in a later era. Inspect the room to learn what it is. Collect the published book before retracting the writing kit. If you left the kit behind, check the lesson card for another reachable room and the cost of helping the reader there. Any room can host a lesson. Keep earlier lessons in place.
+
+A protected edition stays unique even if it goes to the Courtyard. Make room in your hand and collect the edition there. If a Market day moved it into the supply deck, more purchases will reveal it. The notebook cannot duplicate it.
+
+At the end of resolution, the summary covers the whole house. During a replay the board and resident sheets reflect the rooms you have already watched. You can check the final score again without changing a roll. Only victories set a personal best for the deal. A loss shows the bonus and unused-action points you earned, plus a suggestion for your next attempt.

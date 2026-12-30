@@ -217,6 +217,20 @@ export type Option = {
   reason: string;
   detail: string;
 };
+export function supplyHint(g: Game, key: string) {
+  const position = g.supply.indexOf(key);
+  if (position < 0) return "";
+  const name = card(key, g.mission).name;
+  if (position >= 4)
+    return name + " is in the Courtyard deck. Collect supplies to reveal it.";
+  return (
+    name +
+    " is in the Courtyard. " +
+    (player(g).hand.length >= 5
+      ? "Free a hand slot before collecting it."
+      : "Collect it for one action.")
+  );
+}
 export function options(g: Game): Option[] {
   if (g.done) return [];
   const p = player(g),
@@ -310,9 +324,9 @@ export function options(g: Game): Option[] {
   for (const k of g.supply.slice(0, 4))
     add(
       "buy:" + k,
-      "Collect " + cards[k].name,
+      "Collect " + card(k, g.mission).name,
       1,
-      cards[k].info,
+      card(k, g.mission).info,
       r !== 11 ? "Collect at the Courtyard." : full,
     );
   names.forEach((name, i) => {
@@ -346,11 +360,12 @@ export function options(g: Game): Option[] {
         "Transcribe " + m.skill + " " + roman[n],
         2,
         "Replace your notebook with a protected edition.",
-        owned("vol" + n)
-          ? "Already collected."
-          : g.mission === 1 && !local.includes("fire")
-            ? "Requires the volatile flame."
-            : "",
+        supplyHint(g, "vol" + n) ||
+          (owned("vol" + n)
+            ? "Already collected."
+            : g.mission === 1 && !local.includes("fire")
+              ? "Requires the volatile flame."
+              : ""),
       );
   }
   return out;
