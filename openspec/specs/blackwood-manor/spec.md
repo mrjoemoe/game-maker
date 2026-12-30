@@ -26,3 +26,10 @@ The game SHALL offer a responsive illustrated board, six resident sheets, invent
 #### Scenario: Play without developer controls
 - **WHEN** the player uses the normal controls to play each of the four scenarios
 - **THEN** each can be won in nine turns and restored on reload
+
+### Requirement: Standalone test discovery
+The unit runner SHALL discover tests under the game source directory independently of the external reference tree.
+
+#### Scenario: Populated checkout
+- **WHEN** external reference submodules are present
+- **THEN** npm test runs the same game suite as a clean checkout
