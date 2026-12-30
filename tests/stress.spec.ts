@@ -63,3 +63,21 @@ test("undoing research warns about an uncollected book, cancelling keeps it", as
   await choose(page, "take:vol2");
   await expect(page.getByTestId("cardvol2")).toBeVisible();
 });
+test("416: stepping through every room ends with the actual discoveries", async ({
+  page,
+}) => {
+  await deal(page, 416);
+  await turn(page, solutions[0][0]);
+  await page.getByRole("button", { name: "History" }).click();
+  await page.getByText("Replay turn").first().click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  for (let i = 0; i < 12; i++)
+    await page.getByRole("button", { name: "Step", exact: true }).click();
+  await expect(page.locator(".playbar")).toContainText("Alice", {
+    timeout: 1000,
+  });
+  await page.locator(".person").first().click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Alice learned Weaving I.",
+  );
+});

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useMemo, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Bell,
@@ -63,6 +63,7 @@ import {
 import { Face, Art } from "./art";
 import { Board, Mini, HandCard, Tip, dice } from "./board";
 import { clue, lessonPlan, reminder } from "./guidance";
+import { frame, summary } from "./playback";
 import "./style.css";
 
 type Modal =
@@ -155,7 +156,8 @@ function App() {
   const [notice, say] = useState("");
   const [pending, confirm] = useState("");
   const log = playback === null ? undefined : current.logs[playback];
-  const g = log ? { ...log.board, logs: current.logs } : current;
+  const g = useMemo(() => frame(current, log, step), [current, log, step]);
+  const settled = step === rooms.length - 1;
   const p = player(g),
     m = missions[g.mission],
     live = era(g);
@@ -186,7 +188,7 @@ function App() {
     return () => clearTimeout(id);
   }, [notice]);
   useEffect(() => {
-    if (!log || pause || step >= 11 || modal) return;
+    if (!log || pause || step >= rooms.length - 1 || modal) return;
     const ms = step < 0 ? 850 : log.lines[step].length ? 1650 : 260;
     const id = setTimeout(() => seek(step + 1), ms / speed);
     return () => clearTimeout(id);
@@ -406,20 +408,9 @@ function App() {
             </h3>
             <div className="roster">
               {names.map((name, i) => {
-                const loc = log
-                  ? (step < 0 ? log.before : log.after)[i]
-                  : g.locations[e][i];
-                const learned =
-                  log?.lines.findIndex((row) =>
-                    row.some((s) => s.startsWith(name + " learned")),
-                  ) ?? -1;
-                const rank = log
-                  ? (learned >= 0 && step >= learned ? log.result : log.levels)[
-                      i
-                    ]
-                  : level(g, i, e);
-                const gained =
-                  log && step >= learned && log.result[i] > log.levels[i];
+                const loc = g.locations[e][i];
+                const rank = level(g, i, e);
+                const gained = log && rank > log.levels[i];
                 return (
                   <Tip
                     key={name}
@@ -542,11 +533,13 @@ function App() {
                   <Dices />{" "}
                   {step < 0
                     ? "Residents move and twelve dice roll…"
-                    : rooms[step] +
-                      " · " +
-                      (log.lines[step].length
-                        ? "Room events"
-                        : "No new discoveries")}
+                    : settled
+                      ? "All twelve rooms resolved · See History for the rolls"
+                      : rooms[step] +
+                        " · " +
+                        (log.lines[step].length
+                          ? "Room events"
+                          : "No new discoveries")}
                 </>
               ) : (
                 <>
@@ -615,44 +608,51 @@ function App() {
         </section>
         <footer>
           {log ? (
-            <div className="playbar">
+            <div className="playbar" aria-live="polite">
               <div>
                 <small>Turn {shownTurn} · The house responds</small>
                 <h2>
                   {step < 0
                     ? "Rolling the dice"
-                    : step === 11
+                    : settled
                       ? "Resolution complete"
                       : rooms[step] + " · " + log.rolls[step]}
                 </h2>
                 <p>
                   {step < 0
                     ? log.event
-                    : log.lines[step].join(" ") || "No activity in this room."}
+                    : settled
+                      ? summary(log)
+                      : log.lines[step].join(" ") ||
+                        "No activity in this room."}
                 </p>
               </div>
               <div className="controls">
-                <button onClick={() => hold(!pause)}>
-                  {pause ? <Play /> : <Pause />}
-                  {pause ? "Play" : "Pause"}
-                </button>
-                <button
-                  onClick={() => {
-                    hold(true);
-                    seek(Math.min(step + 1, 11));
-                  }}
-                >
-                  <StepForward />
-                  Step
-                </button>
-                <button onClick={() => rate(speed === 1 ? 2 : 1)}>
-                  {speed}×
-                </button>
+                {!settled && (
+                  <>
+                    <button onClick={() => hold(!pause)}>
+                      {pause ? <Play /> : <Pause />}
+                      {pause ? "Play" : "Pause"}
+                    </button>
+                    <button
+                      onClick={() => {
+                        hold(true);
+                        seek(Math.min(step + 1, rooms.length - 1));
+                      }}
+                    >
+                      <StepForward />
+                      Step
+                    </button>
+                    <button onClick={() => rate(speed === 1 ? 2 : 1)}>
+                      {speed}×
+                    </button>
+                  </>
+                )}
                 <button onClick={() => replay(playback!)} aria-label="Replay">
                   <RotateCcw />
                 </button>
                 <button className="primary" data-testid="skip" onClick={skip}>
-                  {step === 11 ? "Continue" : "Skip"}
+                  {settled ? "Continue" : "Skip"}
                   <SkipForward />
                 </button>
               </div>

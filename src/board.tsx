@@ -246,7 +246,9 @@ export function Board({
                 r +
                 (here ? " here" : "") +
                 (route.includes(r) ? " path" : "") +
-                (step === r && log ? " resolving" : "") +
+                (step < rooms.length - 1 && step === r && log
+                  ? " resolving"
+                  : "") +
                 (who >= 0 && residents.includes(who) ? " tracked" : "")
               }
               onClick={() => inspect(r)}
