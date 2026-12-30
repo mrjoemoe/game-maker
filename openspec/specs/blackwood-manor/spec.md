@@ -33,3 +33,10 @@ The unit runner SHALL discover tests under the game source directory independent
 #### Scenario: Populated checkout
 - **WHEN** external reference submodules are present
 - **THEN** npm test runs the same game suite as a clean checkout
+
+### Requirement: Standalone web development
+The development server SHALL scan only the mansion HTML entry for dependencies.
+
+#### Scenario: Populated web checkout
+- **WHEN** external submodules contain example applications
+- **THEN** local play does not attempt to load those examples
