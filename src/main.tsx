@@ -472,6 +472,11 @@ function App() {
             </div>
             <button
               className="legend"
+              aria-label={
+                resident >= 0
+                  ? "Clear " + names[resident] + "’s odds"
+                  : undefined
+              }
               disabled={resident === -1}
               onClick={() => {
                 pin(-1);
@@ -585,6 +590,7 @@ function App() {
                   <Layers />
                   Supplies <ChevronRight />
                 </h3>
+                <small>Courtyard</small>
               </button>
               <div className="supplies">
                 {g.supply.slice(0, 4).map((k) => (
@@ -1090,6 +1096,7 @@ function App() {
                 Deal number{" "}
                 <input
                   type="number"
+                  inputMode="numeric"
                   min="1"
                   max="999999"
                   value={newSeed || ""}

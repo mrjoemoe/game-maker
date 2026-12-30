@@ -23,6 +23,7 @@
     sans-serif;
   background: #0a1918;
   color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
   --gap: clamp(12px, 1.4vw, 26px);
   --side: clamp(206px, 17vw, 294px);
 }
@@ -47,6 +48,7 @@ button {
   border: 0;
   background: none;
   cursor: pointer;
+  touch-action: manipulation;
   padding: 0;
   transition:
     color 0.18s,
@@ -820,6 +822,9 @@ nav button,
   padding-block: clamp(10px, 1.55vh, 20px);
   gap: 10px;
 }
+.section-title small {
+  display: none;
+}
 .supplies {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1336,7 +1341,9 @@ summary {
     overflow: visible;
     grid-template-rows: auto auto auto;
     max-width: 900px;
-    padding: 0 14px 15px;
+    padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left));
   }
   header {
     min-height: 74px;
@@ -1357,16 +1364,58 @@ summary {
     display: none;
   }
   nav {
-    gap: 17px;
+    gap: 0;
+  }
+  nav button,
+  .icon,
+  .status button,
+  .controls button,
+  .ap button,
+  .end button,
+  .person,
+  .prep button,
+  .link,
+  .legend:not(:disabled) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .legend:not(:disabled) {
+    display: flex;
+    color: var(--gold);
+    margin-top: 4px;
+  }
+  .status button {
+    flex-shrink: 0;
+  }
+  input {
+    font-size: 16px;
+  }
+  dialog {
+    max-height: calc(
+      100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    max-width: calc(
+      100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
+    overscroll-behavior: contain;
+  }
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+  .modal-head {
+    gap: 8px;
+  }
+  .modal-head .icon {
+    flex: none;
   }
   .layout {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto auto;
-    gap: 12px;
+    gap: 9px;
   }
   .table {
     grid-row: 1;
-    grid-template-rows: 77px clamp(350px, 46vw, 420px) 34px;
+    grid-template-rows: 72px clamp(325px, 44vw, 390px) 44px;
   }
   .residents {
     grid-row: 2;
@@ -1434,9 +1483,6 @@ summary {
   footer {
     height: 145px;
     grid-template-columns: 140px 1fr 140px;
-    position: sticky;
-    bottom: 0;
-    z-index: 4;
     background: #102c26;
     border-radius: 14px;
     margin-top: 12px;
@@ -1479,12 +1525,16 @@ summary {
 }
 @media (max-width: 730px) {
   main {
-    padding: 0 7px;
+    padding-inline: max(7px, env(safe-area-inset-left))
+      max(7px, env(safe-area-inset-right));
+    min-height: min(100dvh, 920px);
+    grid-template-rows: auto 1fr auto;
   }
   header {
     grid-template-columns: 1fr auto;
-    padding: 9px 2px;
-    row-gap: 8px;
+    padding: 1px 2px 6px;
+    min-height: 0;
+    row-gap: 3px;
   }
   .clock {
     grid-row: 2;
@@ -1513,9 +1563,21 @@ summary {
   .ticks b:nth-child(3n + 1)::before {
     width: 11px;
   }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto;
+    padding-top: 7px;
+    gap: 6px;
+  }
   .table {
-    grid-template-rows: 55px clamp(300px, 65vw, 370px) auto;
-    gap: 8px;
+    grid-template-rows: clamp(44px, 7dvh, 58px) minmax(205px, 1fr) auto;
+    gap: 5px;
+  }
+  .room {
+    padding: 5px 1px 6px;
+  }
+  .era small {
+    margin-top: 0;
   }
   .eras {
     gap: 6px;
@@ -1563,7 +1625,8 @@ summary {
     width: 16px;
   }
   .status {
-    font-size: 11px;
+    font-size: 12px;
+    min-height: 44px;
     gap: 5px;
   }
   .status > span {
@@ -1595,64 +1658,93 @@ summary {
     font-size: 10px;
   }
   .side {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto;
-    gap: 7px;
-  }
-  .side > .tip-anchor {
-    grid-column: 1/-1;
-  }
-  .event {
-    flex-direction: row;
-    gap: 12px;
-  }
-  .event .deck {
-    width: 23px;
-  }
-  .event strong {
-    font-size: 14px;
-  }
-  .market {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto;
     gap: 6px;
-  }
-  .supplies {
-    display: grid;
-    gap: 6px;
-  }
-  .supplies button {
-    height: 62px;
-  }
-  .supplies .art {
-    height: 31px;
   }
   .side h3 {
     font-size: 10px;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
   }
-  footer {
+  .side .event,
+  .side .objective,
+  .side .market {
+    padding: 6px 8px;
     display: flex;
-    height: auto;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
     flex-direction: column;
-    gap: 0;
-    padding: 3px 0 6px;
+    min-height: 46px;
   }
-  footer:before {
+  .side .event small {
+    font-size: 9px;
+  }
+  .side .event strong,
+  .side .objective h2 {
+    font-size: 13px;
+    line-height: 1.05;
+    text-align: left;
+  }
+  .side .tasks,
+  .side .supplies,
+  .side .deck,
+  .side h3 svg {
+    display: none;
+  }
+  .side .market {
+    padding: 0;
+  }
+  .side .section-title {
+    flex: 1;
+    width: 100%;
+    padding: 6px 8px;
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-start;
+  }
+  .side .supply-caption {
+    display: none;
+  }
+  .side .section-title small {
+    display: block;
+    font-size: 12px;
+  }
+
+  /* Reserve space for the hand even with Safari's address bar expanded. */
+  footer {
+    grid-template-columns: 1fr auto;
+    height: auto;
+    margin-top: 7px;
+    gap: 6px;
+    padding: 6px 7px 7px;
+  }
+  footer:before,
+  .hand > small,
+  .ap small,
+  .end small {
     display: none;
   }
   .hand {
-    order: -1;
-    gap: 3px;
+    grid-column: 1/-1;
+    grid-row: 1;
+    height: auto;
+    padding: 0;
   }
-  .hand > small {
-    display: none;
+  .hand > div {
+    height: auto;
+    gap: 5px;
+    max-width: 100%;
   }
   .hand-card {
-    width: 17.5vw;
-    height: 87px;
+    width: min(17.2vw, 90px);
+    height: clamp(72px, 11.5dvh, 94px);
     transform: none;
+    aspect-ratio: auto;
+    padding: 6px 3px;
   }
   .hand-card strong {
-    font-size: 11px;
+    font-size: clamp(11px, 2.9vw, 14px);
   }
   .hand-card .card-type {
     font-size: 7px;
@@ -1661,27 +1753,26 @@ summary {
   .ap,
   .end {
     flex-direction: row;
-    align-self: flex-start;
-    margin: 4px 0 0 12px;
-    gap: 16px;
+    margin: 0;
+    gap: clamp(6px, 3vw, 16px);
   }
-  .ap small,
-  .end small {
-    display: none;
-  }
-  .end {
-    position: absolute;
-    bottom: 6px;
-    right: 8px;
+  .ap {
+    justify-self: start;
+    padding-left: 4px;
   }
   .end .primary {
-    padding: 6px 13px;
+    padding: 6px 12px;
     font-size: 16px;
   }
   .playbar {
     flex-direction: column;
     align-items: stretch;
-    padding: 12px 3px;
+    grid-column: 1/-1;
+    padding: 2px 3px;
+    gap: 6px;
+  }
+  .playbar .controls {
+    justify-content: space-between;
   }
   .playbar .controls button {
     padding: 8px 6px;
@@ -1733,16 +1824,6 @@ summary {
   .brand h1 {
     font-size: 20px;
   }
-  footer {
-    position: relative;
-    bottom: auto;
-  }
-  .layout {
-    gap: 9px;
-  }
-  .table {
-    grid-template-rows: 72px clamp(325px, 44vw, 390px) 31px;
-  }
 }
 @media (min-width: 731px) and (max-width: 1050px) and (max-height: 910px) {
   main {
@@ -1754,7 +1835,7 @@ summary {
   }
   .table {
     grid-column: 1;
-    grid-template-rows: 60px 1fr 33px;
+    grid-template-rows: 60px 1fr 44px;
   }
   .side {
     grid-column: 2;
@@ -1833,18 +1914,6 @@ summary {
     font-size: 18px;
   }
 }
-@media (max-width: 730px) {
-  .table {
-    grid-template-rows: 55px clamp(300px, 65vw, 370px) auto;
-  }
-  footer {
-    position: sticky;
-    bottom: 0;
-  }
-  .side {
-    grid-template-rows: auto auto;
-  }
-}
 .publication {
   position: absolute;
   right: 6%;
@@ -1858,46 +1927,276 @@ summary {
   display: grid;
   place-items: center;
 }
-@media (max-width: 730px) {
-  .side {
-    grid-template-columns: 1.2fr 1fr 1fr;
-    grid-template-rows: auto;
-  }
-  .side > .tip-anchor {
-    grid-column: auto;
+@media (max-width: 730px) and (max-height: 780px) {
+  footer {
+    gap: 5px;
+    margin-top: 4px;
   }
   .side .event,
-  .side .objective,
-  .side .market {
-    padding: 8px;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2px;
+  .side .objective {
+    padding: 4px 7px;
+  }
+  .residents {
+    padding: 4px 2px;
+  }
+  .roster {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .person {
     flex-direction: column;
+    gap: 1px;
+    padding: 0;
+    text-align: center;
   }
-  .side .event small {
-    font-size: 8px;
+  .person strong {
+    font-size: clamp(11px, 3vw, 14px);
+    letter-spacing: -0.03em;
   }
-  .side .event,
-  .side .event strong {
-    text-align: left;
+  .person .face {
+    width: 27px;
+  }
+  .person .skill {
+    justify-content: center;
+    gap: 0;
+    margin-top: 2px;
+  }
+  .person small,
+  .hand-card .card-type {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .brand h1 {
+    font-size: 17px;
+  }
+  .brand .seal {
+    display: none;
+  }
+  .ticks {
+    gap: 3px;
+  }
+  .ticks b {
+    width: 16px;
+    height: 16px;
+  }
+  .crystals {
+    gap: 4px;
+  }
+  .crystals i {
+    width: 9px;
+    height: 9px;
+  }
+  .end .primary {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .side h3 {
+    font-size: 9px;
   }
   .side .event strong,
   .side .objective h2 {
-    font-size: 13px;
+    font-size: 12px;
   }
-  .side .tasks,
-  .side .supplies,
-  .side .deck,
-  .side h3 svg {
+  .playbar .controls button {
+    padding-inline: 3px;
+    gap: 3px;
+  }
+}
+@media (max-width: 599px) and (max-height: 650px) {
+  /* Keep the whole board and hand together. Residents and goals follow. */
+  main {
+    grid-template-rows: auto auto auto auto auto;
+    gap: 6px;
+  }
+  .layout {
+    display: contents;
+  }
+  .table {
+    grid-row: 2;
+  }
+  footer {
+    grid-row: 3;
+    margin: 0;
+  }
+  .residents {
+    grid-row: 4;
+  }
+  .side {
+    grid-row: 5;
+  }
+}
+@media (max-width: 730px) and (max-height: 650px) {
+  header {
+    padding-bottom: 1px;
+  }
+  .clock {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: end;
+    padding-bottom: 3px;
+  }
+  .brand {
+    grid-area: 1 / 1;
+    align-self: start;
+  }
+  .seal,
+  .brand small,
+  .ticks {
     display: none;
   }
-  .side .supply-caption {
+  nav {
+    grid-column: 2;
+  }
+  .hand-card {
+    height: 67px;
+  }
+  .room .tokens .face,
+  .pawn {
+    width: 22px;
+  }
+  .room .slots i:has(.art) {
+    width: 13px;
+  }
+}
+/* A short landscape viewport has room for the cards alongside the board. */
+@media (min-width: 600px) and (max-width: 1050px) and (max-height: 500px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(198px, 30vw, 268px);
+    grid-template-rows: auto auto auto auto;
+    gap: 6px 10px;
+    align-content: start;
+  }
+  header {
+    grid-column: 1/-1;
+    grid-template-columns: 1fr auto 1fr;
+    min-height: 0;
+    padding: 0;
+  }
+  .brand {
+    align-self: center;
+  }
+  .brand .seal,
+  .brand small,
+  .ticks,
+  .era .mini,
+  .era svg {
+    display: none;
+  }
+  .clock {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    padding: 0;
+  }
+  nav {
+    grid-column: 3;
+  }
+  .layout {
+    display: contents;
+  }
+  .table {
+    grid-area: 2/1;
+    grid-template-rows: 44px minmax(176px, 1fr) 44px;
+    gap: 4px;
+  }
+  .map {
+    padding: 5px;
+    gap: 5px;
+  }
+  .room {
+    padding: 4px 1px 5px;
+  }
+  .room-title {
+    font-size: 12px;
+  }
+  .room .tokens .face,
+  .pawn {
+    width: 22px;
+  }
+  .room .slots i:has(.art) {
+    width: 13px;
+  }
+  .status {
+    min-height: 0;
+  }
+  .era small {
+    margin: 0;
+  }
+  .residents {
+    grid-area: 3/1/4/-1;
+  }
+  .side {
+    grid-area: 4/1/5/-1;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto;
+  }
+  footer {
+    grid-area: 2/2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: auto;
+    gap: 6px;
+    padding: 6px;
+    margin-top: 0;
+  }
+  .ap,
+  .end {
+    flex-direction: row;
+    margin: 0;
+    gap: 10px;
+  }
+  footer:before,
+  .hand > small,
+  .hand-card .card-type,
+  .ap small,
+  .end small {
+    display: none;
+  }
+  .hand,
+  .hand > div,
+  .hand .tip-anchor {
+    height: auto;
+  }
+  .hand {
+    padding: 0;
+  }
+  .hand > div {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .hand-card {
+    width: clamp(55px, 8.5vw, 78px);
+    height: 68px;
+    transform: none;
+    aspect-ratio: auto;
+    padding: 5px 2px;
+  }
+  .hand-card strong {
     font-size: 11px;
   }
-  .side .section-title {
-    width: 100%;
+  .end .primary {
+    padding: 5px 12px;
+  }
+  .playbar {
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px;
+  }
+  .playbar .controls {
+    justify-content: center;
+  }
+  .playbar .controls button {
+    padding: 5px;
+    font-size: 12px;
+  }
+}
+@media (hover: none) {
+  .hand-card:hover:not(:disabled),
+  .primary:not(:disabled):hover {
+    transform: none;
   }
 }
 .slots i:has(.reserved) {

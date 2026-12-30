@@ -8,6 +8,12 @@ Run `./dev.sh up` and open [the local game](http://127.0.0.1:5173/). Use `./dev.
 
 For a portable copy, run `npm ci` and `npm run build` with Node 22. Open `dist/The-Thirteenth-Bell.html` directly in a modern browser. All code, fonts and art are embedded. Browser file storage policies vary. Use the local site for reliable resume. Saves and personal bests belong to that browser and origin.
 
+## Play on iPhone
+
+Connect Tailscale on the phone and open the HTTPS address shown by `tailscale serve status` for port 8448 in Safari. Use the same address and browser each time to resume. The phone has its own save. In portrait, scroll down on short screens for residents and goals. Rotate the phone to put the hand beside the board. Tap a resident to see skills and room odds, then tap the odds label to clear them.
+
+The game runs on loopback. This host uses a dedicated private [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) route. To restore the route if it is missing, first confirm port 8448 is free and the game is running on 5173. Run `tailscale serve --bg --https=8448 http://127.0.0.1:5173`. To remove only this route run `tailscale serve --https=8448 off`. Remove the route before reusing the origin port for another application or a development server.
+
 ## Development
 
 - Run `npm ci` and `npm run dev` with the container stopped.
