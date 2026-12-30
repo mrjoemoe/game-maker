@@ -1,0 +1,2 @@
+## Design
+Link to each practice game by URL fragment, including in the portable file. Reuse the session format in a separate save for each walkthrough. Derive the next step from the current turn and committed actions so undo and reload work without a separate progress counter. Highlight the relevant board, hand and turn controls. Show why an action matters and prevent spending on unrelated actions in practice. Let the player inspect, watch the resolution, review the list, restart and leave.
