@@ -79,7 +79,7 @@ Archive a completed change in the experimental workflow.
 
    Count tasks marked with `- [ ]` (incomplete) vs `- [x]` (complete).
 
-   For game-library / variant work, also run `npm run game:check` (or `game:check:changed`) and **block archive** on failure unless the user explicitly waives checks.
+   Run npm test and npm run e2e before archiving a gameplay change.
 
    **If incomplete tasks found:**
    - Display warning showing count of incomplete tasks

@@ -1,1 +1,14 @@
-{"compilerOptions":{"target":"ES2022","lib":["ES2023","DOM","DOM.Iterable"],"jsx":"react-jsx","moduleResolution":"Bundler","module":"ESNext","strict":true,"noEmit":true,"skipLibCheck":true,"types":["vite/client"]},"include":["src","tests","playwright.config.ts"]}
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "moduleResolution": "Bundler",
+    "module": "ESNext",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"]
+  },
+  "include": ["src", "tests", "playwright.config.ts"]
+}

@@ -1,30 +1,16 @@
-name: game-maker
-
+name: thirteenth-bell
 services:
   web:
     build:
       context: .
       dockerfile: docker/Dockerfile
     ports:
-      - "127.0.0.1:${HOST_PORT:-5173}:5173"
-    volumes:
-      - ./packages:/app/packages
-      - ./templates:/app/templates
-      - ./prototypes:/app/prototypes
-      - ./package.json:/app/package.json
-    environment:
-      - CHOKIDAR_USEPOLLING=true
-      - VITE_PROTOTYPE=${VITE_PROTOTYPE:-meadow-v1}
-    command: ["npm", "run", "dev"]
-
-  test:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-    profiles: ["test"]
-    volumes:
-      - ./packages:/app/packages
-      - ./templates:/app/templates
-      - ./prototypes:/app/prototypes
-      - ./package.json:/app/package.json
-    command: ["npm", "run", "test"]
+      - "127.0.0.1:${HOST_PORT:-5173}:8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      start_period: 8s
+      start_interval: 1s
+      timeout: 3s
+      retries: 3

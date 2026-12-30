@@ -1,46 +1,18 @@
 schema: spec-driven
-
 context: |
-  Tech stack: TypeScript, React, Vite, Vitest, Docker (Node in containers; prefer ./dev.sh).
-  Domain: tile board game prototyping.
-
-  Operating model (see AGENT.md):
-  - packages/engine + packages/web = shared runtime (never fork for a normal new game).
-  - packages/game-library = canonical reusable game components.
-  - prototypes/<id>/ = launchable variants composed from library components (+ optional extensions).
-  - templates/ = migration docs only; do not copy full prototype configs.
-  - Register prototypes in packages/web/src/prototypes/registry.ts.
-  - Launch: ./dev.sh up <prototype> [port]. Validate: npm run game:check / game:check:changed.
-
-  OpenSpec is mandatory for every behavior change (including minor UI/rule tweaks).
-  DEFAULT workflow: openspec-fasttrack (slim change → implement → archive into specs → commit+push).
-  Use full openspec-propose only when the user asks to plan/propose first, or criteria are too ambiguous to implement.
-  Clear multi-capability game features still use fast-track — do not propose-and-stop by default.
-  Do not implement feature code before creating an OpenSpec change.
-  When gameplay rules change, update canonical component docs and affected RULEBOOK.md files in the same change.
-
-  Cursor skills: openspec-fasttrack (default), variant-from-library, create-game-component, archive-and-push, openspec-*.
-
+  The Thirteenth Bell is a standalone TypeScript, React, Vite and Vitest game.
+  Keep rules deterministic and the visual board readable. Consult AGENT.md.
+  Use a validated OpenSpec change before implementation, including small edits.
+  Document player-visible changes in RULEBOOK.md. Launch with ./dev.sh up.
 rules:
-  proposal:
-    - Prefer composing library components over template forks or copied GameDefinitions
-    - Default to fast-track for clear build requests; full propose is opt-in or for blocking ambiguity
-    - Even follow-up requests need an OpenSpec change (fast-track by default)
-    - Record each affected game part as reused|created|modified|pinned|migrated|deprecated|variant-local
   tasks:
-    - Include registry + Dockerfile workspace package steps when adding prototypes
-    - Include game:check / affected-variant verification when changing shared components
-    - End with archive + archive-and-push (commit and push) unless the user forbids it
-    - When changing gameplay rules, update component docs and prototype RULEBOOK.md in the same change if applicable
-
+    - Verify behaviour with tests and check the offline build as well as browser play
+    - Archive and follow archive-and-push unless the user forbids it
 operations:
   apply:
     guidance:
-      - Follow AGENT.md runtime/component/variant decision tree when implementing game versions
-      - Keep component manifests, deps, versions, docs, and tests synchronized with code changes
-      - Do not apply code for a behavior change that has no OpenSpec change artifacts
+      - Keep rules, UI, playthroughs and instructions consistent
   archive:
     guidance:
-      - Run npm run game:check (or game:check:changed) before archive when library/variant work is involved
-      - After a successful archive, follow .cursor/skills/archive-and-push: commit relevant changes and push to origin unless the user forbids push
-      - Summarize archive path, commit, and push result
+      - Run npm test, npm run build and npm run e2e
+      - Follow .cursor/skills/archive-and-push after archive

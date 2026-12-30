@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node offline.mjs",
     "test": "vitest run src",
-    "e2e": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "e2e": "LD_LIBRARY_PATH=\"$HOME/.local/lib:${LD_LIBRARY_PATH:-}\" playwright test",
+    "typecheck": "tsc --noEmit",
+    "pree2e": "npm run build"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.16",
