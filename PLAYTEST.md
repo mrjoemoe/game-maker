@@ -40,3 +40,29 @@ I replayed the eight routes above and in the baseline, including the original ha
 - **History restored.** The lens recovery on deal 87 went from 68 to 186. I took the kit on turn five, placed the lens, then passed the remaining turns. The clue and card agreed. The standard deals stayed at 416 → 161, 617 → 161, 45 → 187, 300 → 157, 808 → 162 and 2 → 182. Leaving the bell repair to turn nine on deal 403 also worked, scoring 158.
 - **History unsettled.** Passing all turns still scored 56 and now explained the time limit. On deal 416 with a full hand I sent Practical Weaving to supplies, opened Supplies on a phone and collected the same book. I lost with 57 after delaying research. The writing kit clue on turn eight missed the fact that a new book would arrive too late.
 - **History unsettled.** On deal 23 I held the invitation. The turn-eight hint proposed two placements, preparation and an invitation for five actions. I spent the four on crafting. On turn nine Alice was three doors away and the invitation only gave her two. I finished with 62. On a 720-pixel-high screen I had to scroll to see the entire row of retry controls.
+
+## Fourth retest · Rebuilt local site and portable game
+
+The rebuilt Docker site passed 13 nine-turn browser playthroughs, including the three deliberate failures below. I checked all 117 turns and the outcome of every replay. No unexpected blocked actions or browser errors were recorded. The session used separate browser contexts and viewports from 375×812 to 1440×900. The phone and tablet runs used simulated touch in Chromium.
+
+| Deal | Final route | Points |
+| --- | --- | ---: |
+| 416 | Tutorial, step through the dice | 161 |
+| 617 | Leave the kit, help Alice in the Study, prepare in the Workshop | 161 |
+| 45 | Transcribe Optics on a phone | 187 |
+| 300 | Repair early in the hard mystery | 157 |
+| 808 | Two guests and a white rose | 162 |
+| 2 | Full hand, recover the space, take the natural roll | 182 |
+| 87 | Keep the kit until after teaching Optics II, then clear it for the lens | 186 |
+| 416 | Pass all turns, expected loss | 56 |
+| 416 | Rewrite a lesson, retrieve the protected book on a phone, research too late, expected loss | 57 |
+| 23 | Hold the invitation, expected loss | 62 |
+| 403 | Repair on turn nine | 158 |
+| 23 | Send the invitation before crafting on turn eight, prepare on turn nine | 161 |
+| 34 | Use the extra Open house step on turn nine | 161 |
+
+Deal 23 now prioritises the invitation when four actions cannot cover both setup and preparation. When I ignored that clue, the final hint explained the three-door trip and the two remaining steps. The full result and retry controls fit at 1280×720. The late research clue now explains why a turn-nine book cannot produce a finished dress.
+
+I also opened the portable HTML file directly and finished the three recovery routes on deals 617, 87 and 23. Scores and replay outcomes matched the site. That brings the journal to **39 completed browser games**, excluding the automated regression suite and the separate rules simulation.
+
+One regression run timed out waiting two seconds for the first board during a simultaneous Docker build. The unchanged suite passed on a separate run. The lasting tests cover the missed placements, loss and retry, full-hand rewrite, room playback, publication warnings and late invitations. Clues are local suggestions. They do not search every possible nine-turn strategy.
