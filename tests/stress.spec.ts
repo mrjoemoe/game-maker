@@ -136,3 +136,33 @@ test("a full hand sends a protected manual to the Courtyard without duplicating 
   await expect(page.getByTestId("copy:vol2")).toBeDisabled({ timeout: 1000 });
   await expect(page.getByRole("dialog")).toContainText("Courtyard");
 });
+
+test("23: retry controls fit at 720p, then the invitation saves the same deal", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await deal(page, 23);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const moves of solutions[0].slice(0, 6)) await turn(page, moves);
+    await turn(page, ["put:vol3", "go:9"]);
+    if (!attempt) {
+      await turn(page, solutions[0][7]);
+      await turn(page, []);
+      await expect(page.getByRole("dialog")).toContainText("History unsettled");
+      const overflow = await page
+        .getByRole("dialog")
+        .evaluate((el) => el.scrollHeight - el.clientHeight);
+      expect(overflow).toBeLessThanOrEqual(1);
+      await page.getByTestId("retry").click();
+    } else {
+      await page.getByRole("button", { name: "Show a hint" }).click();
+      await expect(page.locator("dialog p").first()).toHaveText(
+        /^Send the invitation.*/,
+      );
+      await page.keyboard.press("Escape");
+      await turn(page, ["put:invite", "put:loom", "put:silk"]);
+      await turn(page, ["prep:0"]);
+      await expect(page.getByRole("dialog")).toContainText("History restored");
+    }
+  }
+});

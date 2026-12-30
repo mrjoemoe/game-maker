@@ -434,11 +434,14 @@ export function destination(g: Game, i: number) {
   if (eventId(g) === 3) return 10;
   return g.placed.find((x) => x.era <= era(g) && cards[x.key].who === i)?.room;
 }
+export const movementSteps = (g: Game, invited: boolean) =>
+  (invited ? 2 : 1) + (eventId(g) === 4 ? 1 : 0);
 function wander(g: Game, i: number, r: number) {
   const target = destination(g, i),
-    steps =
-      (g.invited && missions[g.mission].invite.includes(i) ? 2 : 1) +
-      (eventId(g) === 4 ? 1 : 0);
+    steps = movementSteps(
+      g,
+      g.invited && missions[g.mission].invite.includes(i),
+    );
   if (target !== undefined) return path(r, target).slice(0, steps).at(-1) ?? r;
   for (let j = 0; j < steps; j++) {
     const choices = rooms.flatMap((_, a) =>

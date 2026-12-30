@@ -1236,6 +1236,18 @@ summary {
   color: var(--gold);
   padding: 12px;
 }
+@media (max-height: 800px) {
+  article:has(.result) {
+    padding-bottom: 14px;
+  }
+  article:has(.result) :is(p, .tasks, .controls, h4) {
+    margin-block: 7px;
+    line-height: 1.4;
+  }
+  .result {
+    padding: 0;
+  }
+}
 @keyframes pop {
   from {
     transform: scale(0.88);

@@ -5,6 +5,7 @@ import {
   goals,
   has,
   level,
+  movementSteps,
   path,
   player,
   supplyHint,
@@ -148,6 +149,9 @@ export function reminder(g: Game) {
   const m = missions[g.mission],
     p = player(g);
   if (g.done) return;
+  if (g.turn === 9 && goals(g).every(Boolean) && (g.invited || g.mission === 1))
+    return "All goals met. End the turn to check the final Future.";
+  if (g.turn === 9 || g.ap === 0) return;
   const kit = g.placed.find((x) => x.key === "notes");
   const publication = g.published.find((x) => x.era <= era(g));
   if (publication)
@@ -170,9 +174,6 @@ export function reminder(g: Game) {
       " to free a slot for the Past."
     );
   }
-  if (g.turn === 9 && goals(g).every(Boolean))
-    return "All goals met. End the turn to check the final Future.";
-  if (g.ap === 0) return;
   if (g.turn === 5 && kit && level(g, m.author) === 2 && g.mission !== 1)
     return (
       "Writing kit ready in the " +
@@ -191,9 +192,15 @@ export function clue(g: Game) {
   if (g.done) return "Review the rolls in History, or try the same deal again.";
   if (!g.ap)
     return "End your turn to see the house respond, or undo your last action.";
+  const invite =
+    !g.invited && p.hand.includes("invite") && g.mission !== 1
+      ? "Send the invitation so your guests start walking."
+      : "";
   if (goals(g, 2).every(Boolean)) {
     if (g.mission === 1)
       return "The Future Library is safe and the lens is finished. Keep the lessons and the lens in place. Bank your remaining actions.";
+    if (invite)
+      return "Send the invitation to keep guests at the celebration through the final roll.";
     return "Your Future goals are met. Keep the project in place and check that guests will stay at the celebration.";
   }
   const target = targetRank(g);
@@ -210,12 +217,31 @@ export function clue(g: Game) {
       " left. On a retry, " +
       retryTip(g).replace(/^./, (c) => c.toLowerCase())
     );
+  const finalVolume = "vol" + target;
+  if (g.turn >= 7 && !g.protected.includes(finalVolume))
+    return (
+      card(finalVolume, g.mission).name +
+      " can only be collected on turn 9 now. Crafting needs another turn after the lesson. On a retry, bring the book back by turn 6."
+    );
+  if (g.turn === 9 && g.mission !== 1) {
+    const steps = movementSteps(g, true);
+    for (const i of m.invite) {
+      const distance = path(g.locations[e][i], m.target).length;
+      if (distance > steps)
+        return (
+          names[i] +
+          " is " +
+          distance +
+          " doors from the " +
+          rooms[m.target] +
+          ". Even with an invitation only " +
+          steps +
+          " steps remain. Send it by turn 7 on your next attempt."
+        );
+    }
+  }
   const tip = reminder(g);
   if (tip) return tip;
-  const invite =
-    !g.invited && p.hand.includes("invite") && g.mission !== 1
-      ? " Send the invitation so your guests start walking."
-      : "";
   if (g.mission === 1 && g.protected.includes("vol2") && burnt(g, 2)) {
     return "You have a protected copy. Take the volatile flame from the Observatory to save the Library.";
   }
@@ -229,7 +255,9 @@ export function clue(g: Game) {
           : "";
       if (plan)
         return (
-          plan.text + (rank === 2 && plan.cost < g.ap ? invite : "") + extra
+          plan.text +
+          (rank === 2 && invite && plan.cost < g.ap ? " " + invite : "") +
+          extra
         );
       return (
         "You cannot guarantee this lesson with your remaining actions. Check " +
@@ -259,7 +287,7 @@ export function clue(g: Game) {
           : " on " +
             required +
             "+. Help or prepare there to improve the odds.") +
-        (rank === 2 ? invite : "")
+        (rank === 2 && invite ? " " + invite : "")
       );
     }
     if (g.supply.includes(key)) return supplyHint(g, key);
@@ -295,11 +323,11 @@ export function clue(g: Game) {
   if (g.mission === 1)
     return "Place the crystal lens in the Observatory and keep the Library safe from the flame.";
   if (g.mission === 3 && !has(g, "bell", 2) && !g.boost.repair)
-    return "Repair the Grand Hall mechanism before midnight." + invite;
+    return invite || "Repair the Grand Hall mechanism before midnight.";
   const project = g.mission === 2 ? "rose" : "dress";
   if (has(g, project, 2))
     return (
-      invite.trim() ||
+      invite ||
       "Check your guests’ locations. They move up to two doors per turn towards the " +
         rooms[m.target] +
         "."
@@ -309,7 +337,16 @@ export function clue(g: Game) {
     (k) => !g.placed.some((x) => x.key === k && x.era <= e),
   );
   const ready = threshold(g, r, m.author) === 1;
-  const cost = path(p.room, r).length + missing.length;
+  const cost = path(p.room, r).length + missing.length + (invite ? 1 : 0);
+  if (cost > g.ap)
+    return (
+      invite ||
+      "You need " +
+        cost +
+        " actions to reach the " +
+        rooms[r] +
+        " and finish setting up. Move closer or undo an action."
+    );
   const extra = ready
     ? "The room check is guaranteed."
     : cost + 2 <= g.ap
@@ -318,6 +355,7 @@ export function clue(g: Game) {
         ? "If the roll misses, prepare " + who + " here next turn."
         : "You may need to undo a move for a guaranteed check.";
   return (
+    (invite ? invite + " " : "") +
     (missing.length
       ? "Place " +
         missing.map((k) => card(k, g.mission).name).join(" and ") +
@@ -325,7 +363,6 @@ export function clue(g: Game) {
         rooms[r] +
         ". "
       : "The project is ready. ") +
-    extra +
-    invite
+    extra
   );
 }

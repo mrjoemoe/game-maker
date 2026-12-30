@@ -5,3 +5,4 @@
 - [ ] 1.4 Repeat browser playtests, verify edge cases and document outcomes — verify: npm test && npm run build && npm run e2e
 - [ ] 1.5 Verify the local site and portable build — verify: ./dev.sh up && curl -fsS http://127.0.0.1:5173/
 - [ ] 1.6 Cover full-hand protected copies, blocked projects and loss feedback from the second retest — verify: npm test && npm run e2e
+- [ ] 1.7 Test the last invitation, research deadline and small-screen result controls — verify: npm test && npm run e2e
