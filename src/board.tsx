@@ -1,4 +1,5 @@
 import {
+  ArrowDownLeft,
   BedDouble,
   Frame,
   Clock3,
@@ -129,6 +130,7 @@ export function Board({
   log,
   step,
   inspect,
+  guideTarget,
   who,
 }: {
   g: Game;
@@ -136,6 +138,7 @@ export function Board({
   log?: Log;
   step: number;
   inspect: (i: number) => void;
+  guideTarget?: string;
   who: number;
 }) {
   const [hover, setHover] = useState(-1);
@@ -240,6 +243,7 @@ export function Board({
           <Tip key={room} text={help}>
             <button
               data-testid={"room" + r}
+              aria-current={guideTarget === "room" + r ? "step" : undefined}
               aria-label={help}
               className={
                 "room r" +
@@ -257,6 +261,9 @@ export function Board({
               onFocus={() => setHover(r)}
               onBlur={() => setHover(-1)}
             >
+              {guideTarget === "room" + r && (
+                <ArrowDownLeft className="guide-pointer" aria-hidden="true" />
+              )}
               <span className="room-title">{room}</span>
               <Icon className="etched" strokeWidth={1.45} />
               {fav >= 0 && (
@@ -317,11 +324,13 @@ export function HandCard({
   id,
   g,
   open,
+  guided,
   index,
 }: {
   id: string;
   g: Game;
   open: () => void;
+  guided?: boolean;
   index: number;
 }) {
   const c = card(id, g.mission);
@@ -332,7 +341,11 @@ export function HandCard({
         style={{ "--i": index } as CSSProperties}
         onClick={open}
         data-testid={"card" + id}
+        aria-current={guided ? "step" : undefined}
       >
+        {guided && (
+          <ArrowDownLeft className="guide-pointer" aria-hidden="true" />
+        )}
         <span className="card-type">
           {g.protected.includes(id) ? "◆ Protected" : c.kind}
         </span>

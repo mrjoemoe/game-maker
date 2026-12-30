@@ -6,6 +6,14 @@ Make all three objectives true after the ninth turn. The first deal opens The Mi
 
 You are the hourglass in the Grand Hall. Select the Library, walk one door, select the Weaving primer from your hand and place it. End the turn. Even if Alice walks elsewhere, the Library always teaches her. Watch her first skill point appear. Use the lightbulb for the next clue.
 
+## Follow a walkthrough
+
+Select **Walkthrough** below the board to see all nine turns for the current mystery. To see another mystery, open the game menu, select its title and choose its walkthrough. **Play along** opens a separate practice game on deal 416.
+
+Follow the gold outline. For example, in The Midnight Dress, tap the Library and confirm **Walk to Library**. Next tap the Weaving primer in your hand and confirm **Place Weaving primer**. End the turn and watch Alice learn. Tap Continue after the rolls or Skip to move straight to the next instruction.
+
+To collect a book or prepare a resident, tap the highlighted room. Some turns need only **End turn**. Tap the step counter to read why, review the complete list, restart practice or return to your own game. Undo rewinds one action in the current turn. Each mystery saves its own walkthrough progress separately from normal play.
+
 ## Nine turns
 
 Each cycle visits 1885, 1895 and 1905. Your token and five-card satchel travel automatically. Select an era to inspect it, or select the active era to compare all rooms. Only the active era accepts actions. Past changes affect both later eras, Present changes affect the Future, and the next cycle gives you another chance to change the Past.

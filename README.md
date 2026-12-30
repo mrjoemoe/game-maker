@@ -8,6 +8,10 @@ Run `./dev.sh up` and open [the local game](http://127.0.0.1:5173/). Use `./dev.
 
 For a portable copy, run `npm ci` and `npm run build` with Node 22. Open `dist/The-Thirteenth-Bell.html` directly in a modern browser. All code, fonts and art are embedded. Browser file storage policies vary. Use the local site for reliable resume. Saves and personal bests belong to that browser and origin.
 
+## Guided practice
+
+Choose **Walkthrough** below the board or in Rules for a numbered guide to the current mystery. Choose **Play along** to practise. The interactive guide uses the same actions and scoring as the regular game. Each mystery has a separate practice save. Append `#walkthrough/dress`, `#walkthrough/library`, `#walkthrough/garden` or `#walkthrough/bell` to the game URL to open a walkthrough directly.
+
 ## Play on iPhone
 
 Connect Tailscale on the phone and open the HTTPS address shown by `tailscale serve status` for port 8448 in Safari. Use the same address and browser each time to resume. The phone has its own save. In portrait, scroll down on short screens for residents and goals. Rotate the phone to put the hand beside the board. Tap a resident to see skills and room odds, then tap the odds label to clear them.
@@ -19,6 +23,6 @@ The game runs on loopback. This host uses a dedicated private [Tailscale Serve](
 - Run `npm ci` and `npm run dev` with the container stopped.
 - Run `npm test` for the rules and deterministic solutions.
 - Install Chromium with `npx playwright install chromium --only-shell`. Run `npm run e2e` to build, finish each scenario, check the portable file offline and capture six viewport sizes in test-results.
-- Rules are pure transitions in src/game.ts. The catalogue lives in src/content.ts. The reference routes are test inputs only. Playback uses snapshots of the actual rolls. The game holds an active player and player list for future expansion. Multiplayer, accounts and servers are outside this release.
+- Rules are pure transitions in src/game.ts. The catalogue lives in src/content.ts. The walkthrough and browser tests share reference routes. Playback uses snapshots of the actual rolls. The game holds an active player and player list for future expansion. Multiplayer, accounts and servers are outside this release.
 
 The old platform is preserved at revision 3983540. No old prototypes or reference submodules are required to play. Character, hand and supply drawings use SVG with Lucide icons. The original mansion and card-back decorations were generated for this game. The bundled fonts are Alegreya and DM Sans via Fontsource.

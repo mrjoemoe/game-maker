@@ -27,6 +27,7 @@ import {
   Users,
   Layers,
   Dices,
+  ListOrdered,
 } from "lucide-react";
 import {
   eras,
@@ -70,10 +71,14 @@ import {
   retryTip,
 } from "./guidance";
 import { frame, summary } from "./playback";
+import { Guidebook } from "./Guidebook";
+import { stepsFor, guideLinks } from "./walkthrough";
 import "./style.css";
+import "./walkthrough.css";
 
 type Modal =
   | "games"
+  | "guide"
   | "rules"
   | "history"
   | "room"
@@ -87,15 +92,19 @@ type Modal =
   | "confirm"
   | "compare";
 type Session = { g: Game; undo: Game[]; best: Record<string, number> };
-const saveKey = "blackwood-solo-v2";
+const practiceSeed = 416;
 const seed = () => 1 + Math.floor(Math.random() * 999999);
-function initial(): Session {
+function initial(saveKey: string, practice: number): Session {
   try {
     const saved = JSON.parse(localStorage.getItem(saveKey) || "null");
     if (saved?.g?.players && saved.g.turn >= 1 && saved.g.turn <= 9)
       return saved;
   } catch {}
-  return { g: start(0, seed()), undo: [], best: {} };
+  return {
+    g: practice >= 0 ? start(practice, practiceSeed) : start(0, seed()),
+    undo: [],
+    best: {},
+  };
 }
 function ModalBox({
   children,
@@ -143,8 +152,12 @@ function Hint({ g }: { g: Game }) {
     </>
   );
 }
-function App() {
-  const [session, save] = useState(initial);
+function App({ practice }: { practice: number }) {
+  const guided = practice >= 0;
+  const saveKey = guided
+    ? "blackwood-guide-v1-" + practice
+    : "blackwood-solo-v2";
+  const [session, save] = useState(() => initial(saveKey, practice));
   const { g: current, undo, best } = session;
   const [issue, warn] = useState(false);
   const [modal, show] = useState<Modal | null>(current.done ? "end" : null);
@@ -170,11 +183,28 @@ function App() {
   const e = log ? (log.turn - 1) % 3 : (preview ?? live),
     view = e !== live && !log;
   const shownTurn = log?.turn ?? g.turn;
-  const ops = options(g);
+  const steps = useMemo(() => stepsFor(mission), [mission]);
+  const progress = guided
+    ? current.done
+      ? steps.length
+      : steps.findIndex((s) => s.turn === current.turn) + current.actions.length
+    : undefined;
+  const lesson =
+    progress !== undefined && !log && !view ? steps[progress] : undefined;
+  const matching =
+    lesson &&
+    ((modal === "room" && lesson.target === "room" + room) ||
+      (modal === "card" && lesson.target === "card" + key));
+  // Practice exposes one real option up front. Other objects are inspectable.
+  const available = options(g);
+  const ops = guided ? [] : available;
+  const guidedAction = matching
+    ? available.find((o) => o.id === lesson.id)
+    : undefined;
   const active = hover >= 0 ? hover : resident;
   const selected = card(key, g.mission);
   const advice =
-    modal === "card" && !view && !log && !g.done
+    modal === "card" && !guided && !view && !log && !g.done
       ? (lessonPlan(g, key)?.text ?? blockedProject(g, key))
       : undefined;
   const arrival = resident >= 0 ? destination(g, resident) : undefined;
@@ -191,7 +221,7 @@ function App() {
     } catch {
       warn(true);
     }
-  }, [session]);
+  }, [session, saveKey]);
   useEffect(() => {
     if (!notice) return;
     const id = setTimeout(() => say(""), 3600);
@@ -213,6 +243,7 @@ function App() {
     say("");
   }
   function run(id: string, force = false) {
+    if (guided && lesson?.id !== id) return;
     const next = act(g, id);
     if (next === g) return;
     const lost = g.facts.filter(
@@ -257,6 +288,7 @@ function App() {
     if (current.done) show("end");
   }
   function end() {
+    if (guided && lesson?.id !== "end") return;
     const next = finish(g);
     save({
       g: next,
@@ -277,13 +309,16 @@ function App() {
         disabled={!!o.reason}
         onClick={() => run(o.id)}
         data-testid={o.id}
+        aria-current={guidedAction === o ? "step" : undefined}
       >
         <span>
           <strong>{o.label}</strong>
-          <small>
-            {o.reason ||
-              (modal === "card" || modal === "supply" ? "" : o.detail)}
-          </small>
+          {!guided && (
+            <small>
+              {o.reason ||
+                (modal === "card" || modal === "supply" ? "" : o.detail)}
+            </small>
+          )}
         </span>
         <b>{o.cost} ◆</b>
       </button>
@@ -294,7 +329,15 @@ function App() {
     selectCard(k);
     show(from);
   };
+  const openGuide = (id = current.mission) => {
+    choose(id);
+    show("guide");
+  };
+  const leaveGuide = () => {
+    location.hash = "";
+  };
   const startGames = () => {
+    if (guided) return openGuide();
     choose(g.mission);
     setSeed(seed());
     show("games");
@@ -337,6 +380,7 @@ function App() {
                   : "Select a room to walk, inspect or prepare a check.");
   const titles: Record<Modal, string> = {
     games: "Choose a mystery",
+    guide: "Walkthrough",
     rules: "How to play",
     history: "History",
     room: rooms[room],
@@ -344,7 +388,11 @@ function App() {
     card: selected.name,
     supply: selected.name,
     goals: m.title,
-    end: completed ? "History restored" : "History unsettled",
+    end: completed
+      ? guided
+        ? "Walkthrough complete"
+        : "History restored"
+      : "History unsettled",
     hint: "A clue for turn " + g.turn,
     decks: "The Courtyard",
     confirm: "Rewrite history?",
@@ -398,7 +446,13 @@ function App() {
                 <span>History</span>
               </button>
             </Tip>
-            <Tip text="Choose a scenario, restart or change the seed">
+            <Tip
+              text={
+                guided
+                  ? "View all steps or leave the walkthrough"
+                  : "Choose a scenario, restart or change the seed"
+              }
+            >
               <button
                 className="icon"
                 data-testid="games"
@@ -537,6 +591,7 @@ function App() {
               log={log}
               step={step}
               who={active}
+              guideTarget={lesson?.target}
               inspect={(i) => {
                 selectRoom(i);
                 show("room");
@@ -556,6 +611,25 @@ function App() {
                           ? "Room events"
                           : "No new discoveries")}
                 </>
+              ) : lesson ? (
+                <button
+                  className="guide-step"
+                  onClick={() => openGuide()}
+                  aria-label={
+                    "Walkthrough steps. Step " +
+                    lesson.number +
+                    " of " +
+                    steps.length +
+                    ". " +
+                    lesson.instruction
+                  }
+                >
+                  <b>
+                    Step {lesson.number}/{steps.length}
+                  </b>
+                  <span>{lesson.instruction}</span>
+                  <ListOrdered />
+                </button>
               ) : (
                 <>
                   <Hourglass />
@@ -565,6 +639,11 @@ function App() {
                       ? "Storage unavailable. This game will not persist."
                       : message}
                   </span>
+                  {!view && !guided && (
+                    <button className="guide-open" onClick={() => openGuide()}>
+                      <ListOrdered /> Walkthrough
+                    </button>
+                  )}
                   <button
                     onClick={() => show(view ? "compare" : "hint")}
                     aria-label="Show a hint"
@@ -667,7 +746,12 @@ function App() {
                 <button onClick={() => replay(playback!)} aria-label="Replay">
                   <RotateCcw />
                 </button>
-                <button className="primary" data-testid="skip" onClick={skip}>
+                <button
+                  className="primary"
+                  data-testid="skip"
+                  aria-current={guided ? "step" : undefined}
+                  onClick={skip}
+                >
                   {settled ? "Continue" : "Skip"}
                   <SkipForward />
                 </button>
@@ -698,6 +782,7 @@ function App() {
                       index={i - (p.hand.length - 1) / 2}
                       g={g}
                       open={() => pick(k, "card")}
+                      guided={lesson?.target === "card" + k}
                     />
                   ))}
                   {!p.hand.length && (
@@ -712,6 +797,12 @@ function App() {
                   <button
                     className="primary"
                     data-testid="end"
+                    disabled={!!lesson && lesson.id !== "end"}
+                    aria-current={
+                      lesson?.id === "end" || (guided && view)
+                        ? "step"
+                        : undefined
+                    }
                     onClick={() =>
                       g.done ? show("end") : view ? setPreview(null) : end()
                     }
@@ -725,14 +816,16 @@ function App() {
                   </button>
                 </Tip>
                 <small>
-                  {g.done
-                    ? "Nine turns complete"
-                    : g.turn === 9
-                      ? "Final resolution"
-                      : "Next · " +
-                        eras[(live + 1) % 3] +
-                        " " +
-                        years[(live + 1) % 3]}
+                  {guided && !g.done
+                    ? "Guided practice"
+                    : g.done
+                      ? "Nine turns complete"
+                      : g.turn === 9
+                        ? "Final resolution"
+                        : "Next · " +
+                          eras[(live + 1) % 3] +
+                          " " +
+                          years[(live + 1) % 3]}
                 </small>
               </div>
             </>
@@ -741,7 +834,40 @@ function App() {
       </main>
       {modal && (
         <ModalBox key={modal} title={titles[modal]} close={close}>
-          {modal === "room" && (
+          {modal === "guide" && (
+            <Guidebook
+              mission={mission}
+              steps={steps}
+              progress={progress}
+              resume={close}
+              reset={() => restart(practice, practiceSeed)}
+              leave={leaveGuide}
+            />
+          )}
+          {guidedAction && lesson && (
+            <>
+              <h4>
+                Step {lesson.number} of {steps.length} · {eras[live]}
+              </h4>
+              {lesson.number === 1 && <p>{m.story}</p>}
+              <p>{lesson.why}</p>
+              {action(guidedAction)}
+              <small>
+                ◆ Each diamond is one action. You have {g.ap} left this turn.
+              </small>
+            </>
+          )}
+          {lesson &&
+            !matching &&
+            (modal === "room" ||
+              modal === "card" ||
+              modal === "supply" ||
+              modal === "decks") && (
+              <p className="suggestion">
+                Close to continue step {lesson.number}. {lesson.instruction}
+              </p>
+            )}
+          {modal === "room" && !guidedAction && (
             <>
               <p className="eyebrow">
                 {eras[e]} · {years[e]}{" "}
@@ -790,7 +916,7 @@ function App() {
                   </div>
                 </div>
               ))}
-              {p.room === room && !view && !g.done && !log && (
+              {p.room === room && !guided && !view && !g.done && !log && (
                 <>
                   {op("repair")}
                   {ops.filter((x) => /^(copy|search):/.test(x.id)).map(action)}
@@ -952,7 +1078,7 @@ function App() {
               ))}
             </>
           )}
-          {(modal === "card" || modal === "supply") && (
+          {!guidedAction && (modal === "card" || modal === "supply") && (
             <>
               <div className="feature">
                 <Art n={selected.art} />
@@ -1074,6 +1200,9 @@ function App() {
           )}
           {modal === "games" && (
             <>
+              <button className="link" onClick={() => openGuide(mission)}>
+                <ListOrdered /> Walkthrough · {missions[mission].title}
+              </button>
               <p>
                 Starting a new game replaces this playthrough. Personal bests
                 stay on this device.
@@ -1132,7 +1261,10 @@ function App() {
                 <p>{m.title}</p>
                 <h1>{score(g)} points</h1>
                 <small>
-                  Personal best · {best[index] ?? "—"} · Deal {g.seed}
+                  {guided
+                    ? "Practice score"
+                    : "Personal best · " + (best[index] ?? "—")}{" "}
+                  · Deal {g.seed}
                 </small>
               </div>
               {tasks}
@@ -1161,10 +1293,13 @@ function App() {
                   data-testid="retry"
                   onClick={() => restart(g.mission, g.seed)}
                 >
-                  Same deal
+                  {guided ? "Practice again" : "Same deal"}
                 </button>
-                <button className="primary" onClick={startGames}>
-                  New game
+                <button
+                  className="primary"
+                  onClick={guided ? leaveGuide : startGames}
+                >
+                  {guided ? "Return to my game" : "New game"}
                 </button>
               </div>
             </>
@@ -1194,6 +1329,9 @@ function App() {
           )}
           {modal === "rules" && (
             <>
+              <button className="link" onClick={() => openGuide()}>
+                <ListOrdered /> Walkthrough
+              </button>
               <h4>1 · Change the final Future</h4>
               <p>
                 {m.story} You have three cycles of Past → Present → Future.
@@ -1244,4 +1382,10 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const root = createRoot(document.getElementById("root")!);
+function renderGame() {
+  const practice = guideLinks.indexOf(location.hash);
+  root.render(<App key={practice} practice={practice} />);
+}
+window.addEventListener("hashchange", renderGame);
+renderGame();
