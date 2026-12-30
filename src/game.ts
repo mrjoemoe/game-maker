@@ -1,5 +1,6 @@
 import {
   affinity,
+  eras,
   card,
   cards,
   events,
@@ -123,6 +124,11 @@ export const items = (g: Game, r: number, e = era(g)) =>
   [...g.placed, ...g.published]
     .filter((p) => p.room === r && p.era <= e)
     .map((p) => p.key);
+export function reservations(g: Game, r: number, e = era(g)) {
+  return g.placed
+    .filter((x) => x.room === r && x.era > e)
+    .map((x) => card(x.key, g.mission).name + " (" + eras[x.era] + ")");
+}
 export function eventId(g: Game, t = g.turn) {
   return t % 3 === 0 ? die(g.seed, t, 87) - 1 : -1;
 }
@@ -271,7 +277,10 @@ export function options(g: Game): Option[] {
           : site[k] !== undefined && site[k] !== r
             ? "Requires the " + rooms[site[k]] + "."
             : !special && g.placed.filter((x) => x.room === r).length >= 3
-              ? "Three slots occupied across history. Take an object first."
+              ? "All three slots are full. " +
+                (reservations(g, r).length
+                  ? "Reserved for " + reservations(g, r).join(", ") + "."
+                  : "Choose another room or retract a placement.")
               : "";
     add(
       "put:" + k,

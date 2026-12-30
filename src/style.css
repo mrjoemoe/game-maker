@@ -1888,3 +1888,20 @@ summary {
     width: 100%;
   }
 }
+.slots i:has(.reserved) {
+  display: grid;
+  place-items: center;
+  background: #493b7180;
+  width: 15px;
+  border-color: #594263;
+}
+.reserved {
+  font-size: 11px;
+  color: white;
+  line-height: 1;
+}
+.suggestion {
+  border-left: 2px solid var(--gold);
+  background: #ffe1960d;
+  padding: 9px 12px;
+}

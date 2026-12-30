@@ -52,6 +52,7 @@ import {
   items,
   level,
   options,
+  reservations,
   player,
   score,
   start,
@@ -61,6 +62,7 @@ import {
 } from "./game";
 import { Face, Art } from "./art";
 import { Board, Mini, HandCard, Tip, dice } from "./board";
+import { clue, lessonPlan, reminder } from "./guidance";
 import "./style.css";
 
 type Modal =
@@ -125,67 +127,11 @@ function ModalBox({
   );
 }
 function Hint({ g }: { g: Game }) {
-  const m = missions[g.mission],
-    site = rooms[homes[m.author]];
-  const tips = [
-    "Walk from the Grand Hall to the " +
-      site +
-      ". Select the primer in your hand to place it there. This is " +
-      names[m.author] +
-      "’s favourite room, so the first lesson is guaranteed.",
-    "Place the writing kit in the " +
-      site +
-      ". The author needs level I before the room resolves. The manuscript will be published in the Future.",
-    "Select the " +
-      site +
-      " and take Practical " +
-      m.skill +
-      ". " +
-      (g.mission === 1
-        ? "Also take the writing kit to make space."
-        : "Leave the writing kit in place for a second book."),
-    (g.mission === 1 ? "Take the volatile flame to undo the fire. " : "") +
-      "Place Practical " +
-      m.skill +
-      " in the " +
-      site +
-      ". " +
-      (g.mission === 3
-        ? "Walk to the Grand Hall and repair the mechanism."
-        : ""),
-    g.mission === 1
-      ? "Place the crystal lens in the Observatory."
-      : "The kit can be used again. End this turn with level II and a writing kit in the " +
-        site +
-        ".",
-    g.mission === 1
-      ? "Check the Library. Keep the flame out of the Observatory or install a fireguard."
-      : "Take Master " +
-        m.skill +
-        " in the " +
-        site +
-        " before picking up the writing kit. This frees a slot without sacrificing your protected copy.",
-    g.mission === 1
-      ? "Keep your lessons intact. Try teaching other residents for a bonus."
-      : "Place the master book in the " +
-        site +
-        ". Send your invitation. " +
-        (g.mission === 2
-          ? "Stay near the Courtyard."
-          : "Walk to the Workshop via the Grand Hall."),
-    g.mission === 1
-      ? "Check your objectives. Save spare actions for points."
-      : g.mission === 2
-        ? "Move to the Courtyard. Place the seeds and prepare Henry there."
-        : "Place the loom and silk in the Workshop. Select the Workshop and prepare Alice for a guaranteed check.",
-    "Look at the final objectives. Your guests can still move two doors. Leave any satisfied requirements intact, then end your turn to score.",
-  ];
   return (
     <>
-      <p>{tips[g.turn - 1]}</p>
+      <p>{clue(g)}</p>
       <small>
-        Suggested route from the original deal. If you have taken a different
-        path, check each skill’s sources.
+        Based on your current hand, the rooms and the lessons already learned.
       </small>
     </>
   );
@@ -221,7 +167,7 @@ function App() {
   const selected = card(key, g.mission);
   const arrival = resident >= 0 ? destination(g, resident) : undefined;
   const index = g.mission + "-" + g.seed;
-  const checklist = goals(g, e);
+  const checklist = goals(g, g.done || !view ? 2 : e);
   const latest = g.logs.at(-1);
   const completed = goals(g).every(Boolean);
   const eventTurn = Math.ceil(g.turn / 3) * 3,
@@ -259,7 +205,9 @@ function App() {
     if (next === g) return;
     const lost = g.facts.filter(
       (f) =>
-        !next.facts.some((n) => n.id === f.id) && !f.id.startsWith("print"),
+        !next.facts.some((n) => n.id === f.id) &&
+        (!f.id.startsWith("print") ||
+          g.published.some((x) => "print" + x.key === f.id)),
     );
     if (lost.length && !force) {
       confirm(id);
@@ -355,9 +303,10 @@ function App() {
       names[m.author] +
       "’s favourite. Walk there to place your primer.",
     "Place the writing kit to publish a new discovery.",
-    "Find the published book and take it into the Past.",
+    "Open the clue for another way to find the next lesson.",
   ];
   const message =
+    (!view && reminder(g)) ||
     notice ||
     (g.done
       ? "The final Future has settled."
@@ -622,7 +571,7 @@ function App() {
             <button className="objective panel" onClick={() => show("goals")}>
               <h3>
                 <Flag />
-                Objective <ChevronRight />
+                {view && !g.done ? eras[e] : "Future"} goals <ChevronRight />
               </h3>
               <h2>{m.title}</h2>
               {tasks}
@@ -808,9 +757,13 @@ function App() {
                 })}
               </div>
               <h4>In this room</h4>
-              {items(g, room, e).length === 0 && (
-                <p>Three empty slots. Place a card here from your hand.</p>
-              )}
+              {reservations(g, room, e).map((s) => (
+                <p key={s}>⌛︎ Slot reserved for {s}</p>
+              ))}
+              {items(g, room, e).length === 0 &&
+                !reservations(g, room, e).length && (
+                  <p>Three empty slots. Place a card here from your hand.</p>
+                )}
               {items(g, room, e).map((k) => (
                 <div key={k} className="item">
                   <Art n={card(k, g.mission).art} />
@@ -901,7 +854,13 @@ function App() {
                 .filter((f) => f.era <= e && f.text.startsWith(names[resident]))
                 .map((f) => (
                   <p key={f.id}>
-                    {f.text}
+                    {f.id.startsWith("print")
+                      ? f.text.split(". Collect")[0] +
+                        ". " +
+                        (g.protected.includes(f.id.slice(5))
+                          ? "Copy protected."
+                          : "Collect it in the Future.")
+                      : f.text}
                     <small>
                       Turn {f.turn} · {rooms[f.room]} ·{" "}
                       {f.requires
@@ -987,6 +946,9 @@ function App() {
                 {g.protected.includes(key) && "· Protected through time"}
               </h4>
               <p>{selected.info}</p>
+              {modal === "card" && !view && !log && lessonPlan(g, key) && (
+                <p className="suggestion">{lessonPlan(g, key)?.text}</p>
+              )}
               {view ? (
                 <button
                   className="link"
@@ -1191,7 +1153,12 @@ function App() {
                   (f) => !act(g, pending).facts.some((n) => n.id === f.id),
                 )
                 .map((f) => (
-                  <p key={f.id}>− {f.text}</p>
+                  <p key={f.id}>
+                    −{" "}
+                    {f.id.startsWith("print")
+                      ? "Publication: " + card(f.id.slice(5), g.mission).name
+                      : f.text}
+                  </p>
                 ))}
               <button className="primary" onClick={() => run(pending, true)}>
                 Rewrite history

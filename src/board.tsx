@@ -38,6 +38,7 @@ import { Face, Art } from "./art";
 import { card, homes, names, rooms } from "./content";
 import {
   burnt,
+  reservations,
   era,
   has,
   items,
@@ -209,6 +210,7 @@ export function Board({
                   : r === 3 && has(g, "cold", e)
                     ? "Cold light"
                     : "";
+        const reserved = reservations(g, r, e);
         const help = [
           room +
             (view
@@ -222,6 +224,7 @@ export function Board({
                   " to walk"),
           fav >= 0 ? names[fav] + " always succeeds here." : "",
           locals.map((k) => card(k, g.mission).name).join(", "),
+          reserved.length ? "Reserved for " + reserved.join(", ") : "",
           residents.length
             ? "Here: " + residents.map((i) => names[i]).join(", ")
             : "",
@@ -279,7 +282,18 @@ export function Board({
               <span className="slots">
                 {[0, 1, 2].map((j) => (
                   <i key={j}>
-                    {slots[j] && <Art n={card(slots[j], g.mission).art} />}
+                    {slots[j] ? (
+                      <Art n={card(slots[j], g.mission).art} />
+                    ) : (
+                      reserved[j - slots.length] && (
+                        <span
+                          className="reserved"
+                          aria-label={reserved[j - slots.length]}
+                        >
+                          ⌛︎
+                        </span>
+                      )
+                    )}
                   </i>
                 ))}
               </span>

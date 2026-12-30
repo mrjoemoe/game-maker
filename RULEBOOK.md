@@ -38,3 +38,7 @@ Taking a placed card retracts the original intervention. Erasing a lesson remove
 ## Scoring
 
 Only the final Future decides victory. Completing the main objective earns 100 points. Teaching three residents, banking six actions and winning without the two-action preparation each earn 20. Each unspent action adds one point, capped at four per turn. Retry the same deal to compare scores. Starting another run replaces the current save.
+
+## When a room looks full
+
+Three slots are shared across the room’s history. An hourglass in a slot marks an item placed in a later era. Inspect the room to learn what it is. Collect the published book before retracting the writing kit. If you left the kit behind, check the lesson card for another reachable room and the cost of helping the reader there. Any room can host a lesson. Keep earlier lessons in place.
