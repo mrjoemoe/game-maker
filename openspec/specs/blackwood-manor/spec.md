@@ -26,4 +26,3 @@ The game SHALL offer a responsive illustrated board, six resident sheets, invent
 #### Scenario: Play without developer controls
 - **WHEN** the player uses the normal controls to play each of the four scenarios
 - **THEN** each can be won in nine turns and restored on reload
-
