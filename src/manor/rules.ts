@@ -162,7 +162,7 @@ export function start(goalId = 0, seed = 416, guest = -1) {
   const piles = shuffledPiles(seed, 0, []);
   const hand = piles[0].splice(0, 3);
   return {
-    edition: 2,
+    edition: 3,
     goalId,
     seed,
     guest,
@@ -621,7 +621,7 @@ export function resolve(g: Game) {
 
       worn,
     });
-    g.contributors.push(w);
+    if (!(g.edition >= 3)) g.contributors.push(w);
   };
   queue.forEach((w) => {
     const name = names[w];
@@ -805,6 +805,7 @@ export function resolve(g: Game) {
         homes[w];
       g.items = g.items.filter((x) => x !== book);
       recycle(g, book.id);
+      if (target > before && g.edition >= 3) g.contributors.push(w);
       if (target > before)
         g.lessons.push({
           id: [w, t, skill, target].join("-"),

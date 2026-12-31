@@ -9,7 +9,8 @@
 - [x] 2.3 Improve strategy and resident choices and check all six routes — verify: npm test
 - [x] 2.4 Verify and publish round two — verify: npm run e2e -- tests/goals.spec.ts
 - [x] 2.5 Improve feedback and balance and measure effects — verify: npm run balance -- --development
-- [ ] 2.6 Verify and publish round three — verify: npm run e2e -- tests/goals.spec.ts
+- [x] 2.6 Verify and publish round three — verify: npm run e2e -- tests/goals.spec.ts
+- [ ] 2.7 Follow up on walkthrough autonomy and the household bonus — verify: npm run e2e -- tests/goals.spec.ts
 ## 3. Confirmation
 - [ ] 3.1 Compare holdout and frozen candidates — verify: npm run balance -- --holdout
 - [ ] 3.2 Record assessment, evidence and backlog — verify: npx openspec validate assess-manor-play --strict

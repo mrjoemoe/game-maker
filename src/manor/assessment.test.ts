@@ -203,3 +203,12 @@ it("lets a traveller protect a loose creation but never designate the winner", (
   expect(item.who).toBe(1);
   expect(isProtected(item, 0)).toBe(true);
 });
+it("an incidental gift cannot earn a household contribution on a new deal", () => {
+  const g = start(0, 5);
+  g.table.push({ id: "tools:loose", room: homes[4], requires: [], era: 0 });
+  resolve(g);
+  expect(g.contributors).not.toContain(4);
+  g.table.push({ id: "lesson31:loose", room: homes[4], requires: [], era: 1 });
+  resolve(g);
+  expect(g.contributors).toContain(4);
+});

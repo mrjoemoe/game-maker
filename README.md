@@ -17,17 +17,17 @@ Select **Tutorial · Alice’s Midnight Dress** or open **Walkthroughs** from th
 | [The Royal Reception](https://homelab-main.tail0efb25.ts.net:8448/#walkthrough/royal) | Combine Henry's paper, Clara's book and Margaret's diplomacy |
 | [An Empty Stage](https://homelab-main.tail0efb25.ts.net:8448/#walkthrough/stage) | Help Clara make an enchanted violin |
 
-Draw three cards each turn. Spend five actions on walking up to three doors per action, leaving cards and collecting objects. Once per turn, one action can exchange up to three cards for available cards in the active deck. Keep up to seven at turn end. On phones, tap a hand card or draw pile to exchange. The gold **YOU** marker shows your position.
+Draw three cards each turn. Spend five actions on walking up to three doors per action, leaving cards and collecting objects. Once per turn, one action can exchange up to three cards for available cards in the active deck. Keep up to seven at turn end. On phones, tap Exchange, a hand card or the draw pile. Trim lets you discard several cards at once. The gold **YOU** marker shows your position.
 
 Use **Handbook → All skills** for all 18 levels, or open **Sources and uses** on a hand card. Expand any recipe to see current owners, room destinations, ingredients, tools and skill requirements. Only level I books can be drawn. Each higher edition requires a Writing kit and the prior skill level. Any resident can learn any skill.
 
-The deck revision starts a new save slot and leaves older data intact. The hosted game checks for a new build every ten seconds while visible. Choose **Update ready · Refresh** to load a published revision at a convenient moment.
+This assessment update retains existing decade saves. New deals use the updated workshop recipes and household bonus. The hosted game checks for a new build every ten seconds while visible. Choose **Update ready · Refresh** to load a published revision at a convenient moment.
 
 The classic edition and its saved games are available through **Game menu → Open the classic edition** or by appending `?classic` to the base URL. It retains its own four-action rules and test suite.
 
 ## Verification
 
-Run `npm ci`, `npm test`, `npm run build`, `npm run e2e` and `npm run balance`. Install Chromium once with `npx playwright install chromium --only-shell` when needed. The browser tests start their own server on loopback port 4174. Use `npm run balance -- --quick` for a 42-game smoke check. The balance command writes per-goal, per-strategy and per-deal metrics to `test-results/balance.json`. Pass another integer seed with `npm run balance -- 916`. Run it after the browser tests, which clear the output folder. See [the journal](PLAYTEST.md) for playthroughs, limitations and results.
+Run `npm ci`, `npm test`, `npm run build`, `npm run e2e` and `npm run balance`. Install Chromium once with `npx playwright install chromium --only-shell` when needed. The browser tests start their own server on loopback port 4174. Use `npm run balance -- --quick` for a 1,440-game smoke check. The balance command writes per-goal, per-strategy and per-deal metrics to `test-results/balance.json`. Pass another integer seed with `npm run balance -- 916`. Run it after the browser tests, which clear the output folder. See [the journal](PLAYTEST.md) for playthroughs, limitations and results.
 
 The current edition lives in `src/manor`. The deterministic resolver produces events and mat snapshots. Guided and free play call the same actions. The project is local-only. There are no accounts, external art requests or multiplayer server. The goal edition keeps player turn ownership separate from shared resident state. The old platform is preserved at 3983540.
 

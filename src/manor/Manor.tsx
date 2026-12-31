@@ -101,6 +101,7 @@ import { Library, OddsTable, Recipe } from "./Library";
 import { Exchange, Trim } from "./Exchange";
 import { Tree, entryName, suggested } from "./Handbook";
 type Save = {
+  checkpoint?: Save;
   showHints?: boolean;
   deal: Deal;
   g: Game;
@@ -243,7 +244,7 @@ const tips = [
   ],
   [
     "Score",
-    "100 for success, 20 each for a perfect item, three contributing residents and avoiding Good Fortune. Bank one point per unused action.",
+    "100 for success. Earn 20 each for a perfect item, three contributors, avoiding Good Fortune and a second ending. Each unused action adds one point.",
   ],
 ];
 const titles: Record<string, string> = {
@@ -312,7 +313,8 @@ export function Manor({ practice }: { practice: number }) {
     here = at(g),
     self = g.players[g.active],
     result = outcome(g),
-    guidedMode = practice >= 0;
+    guidedMode = practice >= 0,
+    following = guidedMode && !save?.checkpoint;
   const now = trace >= 0 ? trace % 3 : look < 0 ? active : look,
     writing = now === active && trace < 0 && !g.done;
   const script = deal.steps,
@@ -320,7 +322,7 @@ export function Manor({ practice }: { practice: number }) {
       (a, i) => script[i] && actionMatches(a, script[i].action),
     );
   const step = matched ? script[moves.length] : undefined,
-    next = assist && trace < 0 ? step?.action : undefined;
+    next = following && assist && trace < 0 ? step?.action : undefined;
   const report = g.history[trace],
     frame = report?.frames[offset],
     places = frame?.places ?? g.places[now];
@@ -570,7 +572,17 @@ export function Manor({ practice }: { practice: number }) {
     return () => clearTimeout(timer);
   }, [trace, offset, fast, paused, panel, highlights]);
   const allowed = (a: Action) =>
-    !guidedMode || (!!next && actionMatches(next, a));
+    !following || (!!next && actionMatches(next, a));
+  function togglePractice() {
+    if (!save || !guidedMode) return;
+    const checkpoint = save.checkpoint;
+    saveGame(checkpoint ?? { ...save, checkpoint: save });
+    help(!!checkpoint);
+    close();
+    inspect(-1);
+    follow(-1);
+    watch(-1);
+  }
   function act(a: Action) {
     if (!writing || !allowed(a) || issue(g, a)) return;
     const copy = {
@@ -579,6 +591,7 @@ export function Manor({ practice }: { practice: number }) {
     };
     if (!perform(copy, a)) return;
     saveGame({
+      checkpoint: save?.checkpoint,
       g: copy,
       deal,
       moves: [...moves, a],
@@ -594,6 +607,7 @@ export function Manor({ practice }: { practice: number }) {
   function back() {
     if (undo.length) {
       saveGame({
+        checkpoint: save?.checkpoint,
         deal,
         g: { ...undo.at(-1)!, history: g.history },
         moves: moves.slice(0, -1),
@@ -624,7 +638,7 @@ export function Manor({ practice }: { practice: number }) {
     show("room");
   }
   const canTrade =
-    writing && !g.swapped && g.actions > 0 && g.hand.length > 0 && !guidedMode;
+    writing && !g.swapped && g.actions > 0 && g.hand.length > 0 && !following;
   function openTrade(id = "") {
     choose(id);
     show("exchange");
@@ -957,8 +971,11 @@ export function Manor({ practice }: { practice: number }) {
   };
   const bonusHelp = (
     <small>
-      Three-resident bonus · {participants.length}/3. Count residents who learn,
-      publish, claim or craft. Playing a modifier alone earns no credit.{" "}
+      Three-resident bonus ·{" "}
+      {participants.length >= 3 ? "✓ Earned" : participants.length + " of 3"}.{" "}
+      {g.edition >= 3
+        ? "Help residents learn a new level, publish with your kit or craft an object. Claims alone do not count."
+        : "Learn, publish, claim or craft."}{" "}
       {participants.join(" · ")}
     </small>
   );
@@ -1159,6 +1176,18 @@ export function Manor({ practice }: { practice: number }) {
                       </button>
                     </div>
                   </div>
+                ) : save?.checkpoint && now === active ? (
+                  <button className="v-guide" onClick={togglePractice}>
+                    <RotateCcw size={16} />
+                    <span>
+                      <b>
+                        Resume guided step {save.checkpoint.moves.length + 1}
+                      </b>
+                      <small>
+                        Free practice · Return to the saved position
+                      </small>
+                    </span>
+                  </button>
                 ) : now !== active ? (
                   <button className="v-guide" onClick={() => inspect(-1)}>
                     Viewing {eras[now]} · Return to {eras[active]}{" "}
@@ -1174,7 +1203,7 @@ export function Manor({ practice }: { practice: number }) {
                     onClick={() =>
                       g.done
                         ? show("end")
-                        : guidedMode
+                        : following
                           ? show("steps")
                           : openHandbook(pinned >= 0 ? pinned : undefined)
                     }
@@ -1259,7 +1288,7 @@ export function Manor({ practice }: { practice: number }) {
                     ))}
                   </span>
                 </div>
-                {excess && !guidedMode && writing ? (
+                {excess && !following && writing ? (
                   <button
                     className="v-excess"
                     title="Select cards to discard together"
@@ -1339,7 +1368,7 @@ export function Manor({ practice }: { practice: number }) {
                   <Undo2 size={16} />
                   Undo
                 </button>
-                {!guidedMode && (
+                {!following && (
                   <button
                     className="v-btn v-exchange"
                     title="Once per turn, spend one action to trade up to three cards with the current deck."
@@ -1402,6 +1431,26 @@ export function Manor({ practice }: { practice: number }) {
               Viewing {eras[now]} · Return to {eras[active]}
             </button>
           )}
+          {guidedMode &&
+            save &&
+            trace < 0 &&
+            (save.checkpoint
+              ? ["menu", "steps", "end"].includes(panel)
+              : writing &&
+                ["room", "play", "steps", "menu"].includes(panel)) && (
+              <div className="v-practice">
+                <small>
+                  {save.checkpoint
+                    ? "Resume restores your original guided position."
+                    : "Guided play follows the gold step. Try a different route and return to this step at any time."}
+                </small>
+                <button className="v-btn" onClick={togglePractice}>
+                  {save.checkpoint
+                    ? "Resume guided step " + (save.checkpoint.moves.length + 1)
+                    : "Try my own moves"}
+                </button>
+              </div>
+            )}
           {panel === "choices" && (
             <>
               <p>Choosing a goal replaces the current normal game.</p>
@@ -2108,7 +2157,7 @@ export function Manor({ practice }: { practice: number }) {
                     </>
                   ) : null
                 }
-                freePlay={writing && !guidedMode}
+                freePlay={writing && !following}
                 g={g}
                 e={now}
                 who={who}
@@ -2361,14 +2410,19 @@ export function Manor({ practice }: { practice: number }) {
                 </small>
               )}
               {g.history[last].frames
-                .filter((f) => f.phase === "Movement" && f.who === hero)
+                .filter(
+                  (f) =>
+                    f.phase === "Movement" &&
+                    (f.who === hero ||
+                      (f.who === encores[hero].guest && last >= 6)),
+                )
                 .map((f) => (
                   <div
                     className="v-journey"
-                    key={hero}
-                    style={tint(colors[hero])}
+                    key={f.who}
+                    style={tint(colors[f.who!])}
                   >
-                    <Resident w={hero} />
+                    <Resident w={f.who!} />
                     <span>
                       <b>
                         {f.title} · Rolled {f.roll}
@@ -2387,6 +2441,7 @@ export function Manor({ practice }: { practice: number }) {
                     </span>
                   </div>
                 ))}
+              {bonusHelp}
               {g.history[last].frames
                 .filter((f) => !["Room dice", "Movement"].includes(f.phase))
                 .sort(

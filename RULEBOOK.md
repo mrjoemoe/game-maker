@@ -142,3 +142,9 @@ An invited guest carrying a crafted item or having learned a level II or III ski
 Playback starts in **Highlights**. This keeps the goal resident’s journey and decisions about cards, skipping empty rooms, other walks and safe checks. Switch to **All events** for the full sequence. Pause and Step always advances one event. Open the expandable dice list in the recap for every room roll.
 
 A Keeper’s Ribbon can protect an existing possession or a loose object in your room. Place the object, then apply the ribbon before ending the turn. The winning claimant gets the protection. It changes neither the odds nor the order. Picking it back up as the traveller or rewinding ends the protection.
+
+### Free practice
+
+In any walkthrough, open a room, a card or the gold step and choose **Try my own moves**. Spend actions freely, resolve the decade or try a second ending. **Resume guided step** restores the exact checkpoint, including your hand and Undo history. Practice never replaces a normal game.
+
+For new deals the household bonus requires three different residents to learn a new skill level, publish from a kit provided by the traveller or make an object. A claim by itself scores nothing. Each contribution can happen in any of the three cycles. Existing deals keep the earlier claim credit.

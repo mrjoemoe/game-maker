@@ -321,3 +321,20 @@ test("choose highlights or every roll and still inspect the same whole phase", a
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.locator("dialog .v-roll-list > span")).toHaveCount(16);
 });
+test("try a different practice move, reload and restore the exact tutorial step", async ({
+  page,
+}) => {
+  await page.goto("/#walkthrough/dress");
+  const banner = page.locator(".v-guide");
+  const expected = await banner.innerText();
+  await page.locator('[data-room="8"]').click();
+  await page.getByRole("button", { name: "Try my own moves" }).click();
+  await page.locator('[data-room="8"]').click();
+  await page.getByRole("button", { name: "Walk to Study" }).click();
+  await page.reload();
+  await expect(page.locator('[data-room="8"]')).toHaveClass(/v-here/);
+  await page.getByRole("button", { name: /Resume guided step/ }).click();
+  await expect(page.locator('[data-room="5"]')).toHaveClass(/v-here/);
+  expect(await banner.innerText()).toBe(expected);
+  await expect(page.locator("[aria-current=step]:visible")).toHaveCount(1);
+});

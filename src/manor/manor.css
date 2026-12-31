@@ -3061,3 +3061,20 @@
     line-height: 1.08;
   }
 }
+.v-practice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #102f2b;
+  padding: 10px;
+  border-radius: 12px;
+}
+.v-practice .v-btn {
+  min-width: 112px;
+  font-size: 13px;
+  white-space: normal;
+}
+.v-practice small {
+  font-size: 13px;
+  line-height: 1.3;
+}
