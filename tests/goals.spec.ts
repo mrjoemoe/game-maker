@@ -79,7 +79,8 @@ test("returns from a preview inside the play dialog", async ({ page }) => {
   await page.goto("/");
   await page.locator(".v-offer").first().click();
   await page.locator(".v-era").nth(1).click();
-  await page.locator(".v-card").first().click();
+  // The Ribbon needs an existing possession and cannot be played in an empty mansion.
+  await page.locator('.v-card:not([data-card^="ribbon:"])').first().click();
   await expect(page.locator("dialog")).toContainText("Viewing Present", {
     timeout: 1200,
   });
