@@ -38,7 +38,7 @@ export function start(goalId=0,seed=416,guest=-1){
  const goal=goals[goalId], {material,tool}=goal.plan
  const piles=decks.map((deck,i)=>{
   const pool=shuffle(deck,seed,i+28),top:string[]=[]
-  const featured=[['lesson'+goal.who+'1',material,'invite',...(guest>=0?['note']:[])],['kit','kit',tool,'ribbon'],[tool,'ribbon']][i]
+  const featured=[['lesson'+goal.who+'1',material,'invite',...(guest>=0?['note']:[])],['kit','kit',tool,'ribbon'],[tool,'ribbon','invite']][i]
   for(const key of featured){
    const j=pool.findIndex(k=>base(k)===key)
    if(j>=0)top.push(...pool.splice(j,1))
@@ -170,4 +170,148 @@ export function perform(g:Game,a:Action):boolean{
  recycle(g,id)
  return true
 }
-export function resolve(g:Game){throw Error('pending')}
+export function interest(g:Game,w:number,key:string,e=era(g)){
+ const p=project(g,w,e)
+ if(p&&(plans[p.plan].tool===key||plans[p.plan].material===key))return 6
+ return plans.some(p=>p.skill===w&&(p.tool===key||p.material===key))?2:0
+}
+export function intention(g:Game,w:number,e=era(g)){
+ const to=invite(g,w,e)
+ if(to!==undefined)return (g.places[e][w]===to?'Stay in ':'Visit ')+rooms[to]
+ const p=project(g,w,e)
+ if(p)return 'Make '+plans[p.plan].name
+ const want=g.table.find(x=>x.who===w||interest(g,w,base(x.id),e))
+ return want?'Seek '+label(want.id):'Explore near '+rooms[homes[w]]
+}
+export function outcome(g:Game){
+ const {plan,room,who}=goal(g)
+ const item=items(g,who,2).find(i=>base(i.id)===plan.id&&(!plan.wear||i.worn))
+ const here=g.places[2][who]===room,guest=g.guest<0||g.places[2][g.guest]===room
+ const win=!!item&&here&&guest&&g.done
+ const bonuses=[item?.quality===6,new Set(g.contributors).size>=3,!g.assisted]
+ return {item,here,guest,win,bonuses,points:(win?100:0)+bonuses.filter(Boolean).length*20+g.unused}
+}
+export function needs(g:Game,pi:number,w:number,e=era(g)){
+ const p=plans[pi],held=items(g,w,e)
+ const assist=effect(g,'assist',w,undefined,e)
+ const tool=held.find(i=>base(i.id)===p.tool)??(assist?g.items.find(i=>i.era<=e&&base(i.id)===p.tool):undefined)
+ const material=held.find(i=>base(i.id)===p.material)
+ return {tool,material,learned:level(g,w,p.skill,e)>=p.level}
+}
+export const quality=(n:number)=>n===1?'Failed':n<=3?'Imperfect':n===6?'Perfect':'Standard'
+export function resolve(g:Game){
+ if(g.done)return
+ const e=era(g),t=g.turn,places=g.places[e],rolls=rooms.map((_,i)=>die(g.seed,t,i)),frames:Frame[]=[],changes:string[]=[]
+ const report=(phase:string,title:string,text:string,who?:number,room?:number,roll?:number,object?:string)=>{
+  frames.push({phase,title,text,who,room,roll,object,places:[...places]})
+  if(phase!=='Movement'&&phase!=='Room dice'&&phase!=='Kept')changes.push(title)
+ }
+ const acted=new Set<number>(),claimed=new Set<number>(),retry=new Set<number>()
+ const check=(w:number,r:number,type:string)=>{
+  let n=rolls[r]
+  if(n<odds(g,w,r,type)&&effect(g,'chance',w)&&!retry.has(w)){
+   retry.add(w);n=die(g.seed,t,114+w)
+   report('Second chance',names[w]+' rolled again',rooms[r]+' rolled '+rolls[r]+'.',w,r,n)
+  }
+  return n
+ }
+ const gain=(w:number,id:string,requires:string[]=[],q=4,worn=false)=>{
+  g.items.push({who:w,era:e,id,requires,quality:q,protected:false,worn})
+  g.contributors.push(w)
+ }
+ names.forEach((name,w)=>{
+  const n=die(g.seed,t,21+w),here=places[w],dest=invite(g,w)
+  const nearby=neighbors(here).filter(r=>!effect(g,'avoid',w,r))
+  const target=g.table.find(x=>x.who===w||interest(g,w,base(x.id)))?.room
+  const aim=dest??(n===1?here:n===2?nearby[die(g.seed,t,31+w)%nearby.length]??here:n===5?homes[w]:n===6?project(g,w)?.room??target??homes[w]:target??homes[w])
+  const steps=dest===undefined?1:ability(g,'diplomat')?3:2
+  const to=path(here,aim).slice(0,steps).at(-1)??here
+  for(let j=e;j<3;j++)g.places[j][w]=to
+  report('Movement',name+(here===to?' stayed in ':' entered ')+rooms[to],dest!==undefined?'Following an invitation to the '+rooms[dest]+'.':n===1?'Resting this phase.':n===2?'Exploring a nearby room.':'Drawn to the '+rooms[aim]+'.',w,to,n)
+ })
+ const returned:string[]=[]
+ for(let r=0;r<12;r++){
+  const cards=roomCards(g,r)
+  report('Room dice',rooms[r],cards.length?cards.map(x=>label(x.id)).join(' · '):'No loose objects.',undefined,r,rolls[r])
+  for(const {id,who:w,skill:s} of cards){
+   const k=base(id),title=label(id)
+   if(w>=0&&(k.startsWith('lesson')||k==='kit'||k==='notebook')){
+    const teach=k.startsWith('lesson'),skill=teach?+k[6]:s,now=level(g,w,skill)
+    const n=check(w,r,'study'),threshold=odds(g,w,r,'study')
+    const already=acted.has(w)
+    const reason=already&&(!effect(g,'spark',w)||!teach)?'Already worked this turn.':n<threshold?'Needed '+threshold+'+.':teach&&now!==+k[7]-1?'Requires level '+(+k[7]-1)+'.':!teach&&(!now||now>=3)?'Publishing requires level I or II.':!teach&&!hasSpace(g,w)?'Inventory full.':''
+    if(reason){report('Study',names[w]+' missed '+title,reason,w,r,n);returned.push(title)}
+    else{
+     acted.add(w);g.contributors.push(w)
+     if(teach){
+      const tutor=effect(g,'tutor',w),next=Math.min(3,now+1+Number(!!tutor))
+      if(tutor){g.effects=g.effects.filter(x=>x!==tutor);recycle(g,tutor.id)}
+      for(let l=now+1;l<=next;l++)g.lessons.push({id:[w,t,skill,l].join('-'),era:e,who:w,room:r,turn:t,skill,level:l})
+      report('Study',names[w]+' learned '+skills[skill]+' '+['','I','II','III'][next],threshold===1?'Guaranteed here. Knowledge stays when the room clears.':'Needed '+threshold+'+. Learning travels forward.',w,r,n,id)
+     }else{
+      const book='lesson'+skill+(now+1)+':book:'+w+':'+t
+      gain(w,book,g.lessons.filter(l=>l.era<=e&&l.who===w&&l.skill===skill).map(l=>l.id))
+      report('Publication',names[w]+' wrote '+label(book),'Collect in the '+rooms[homes[w]]+' in the Future.',w,r,n,book)
+     }
+    }
+    recycle(g,id);continue
+   }
+   const candidates=names.map((_,i)=>{
+    const roll=check(i,r,'claim'),need=odds(g,i,r)
+    return {i,roll,need,bid:interest(g,i,k)+(w===i?5:0)+(effect(g,'curious',i,r)?7:0)+(homes[i]===r?1:0)}
+   }).filter(c=>c.bid&&c.roll>=c.need&&!claimed.has(c.i)&&hasSpace(g,c.i)).sort((a,b)=>b.bid-a.bid||a.i-b.i)
+   const winner=candidates[0]
+   if(!winner){returned.push(title);recycle(g,id);continue}
+   const {i,roll,need}=winner
+   claimed.add(i)
+   const wearable=plans.some(p=>p.wear&&p.id===k)
+   const worn=wearable&&!g.items.some(x=>x.who===i&&x.worn)
+   gain(i,id,[],g.quality[id]??4,worn)
+   report('Claim',names[i]+' claimed '+title,rooms[r]+' · '+(need===1?'guaranteed':need+'+ needed')+'. '+(i===w?'Your nomination counted. ':'Their interests drew them here. ')+(candidates.length>1?'Also eligible: '+candidates.slice(1).map(c=>names[c.i]).join(', ')+'.':''),i,r,roll,id)
+  }
+ }
+ for(const p of [...g.projects]){
+  const w=p.who,r=p.room
+  if(p.era>e||acted.has(w))continue
+  const plan=plans[p.plan]
+  const {tool,material,learned}=needs(g,p.plan,w)
+  const spare=items(g,w).find(x=>!isMaterial(base(x.id))&&!isTool(base(x.id))&&source(x.id)!==-1)
+  if(!learned||!tool||(!material&&!spare)){
+   report('Project',names[w]+' needs more for '+plan.name,[!learned&&skills[plan.skill]+' '+plan.level,!tool&&label(plan.tool),!material&&!spare&&label(plan.material)].filter(Boolean).join(' · '),w,r)
+   continue
+  }
+  const n=check(w,r,'craft'),need=odds(g,w,r,'craft')
+  if(n<need){report('Project',plan.name+' delayed','Room check needed '+need+'+. The project stays assigned.',w,r,n);continue}
+  const roll=die(g.seed,t,45+w),q=Math.min(6,roll+Number(ability(g,'engineer'))+Number(!!effect(g,'care',w)))
+  if(q===1){report('Craft',names[w]+' will retry '+plan.name,'Quality roll failed. Materials kept.',w,r,roll);continue}
+  const spent=(material??spare)!
+  g.items=g.items.filter(x=>x!==spent);recycle(g,spent.id)
+  if(plan.wear)g.items.filter(x=>x.who===w).forEach(x=>x.worn=false)
+  const deps=g.lessons.filter(l=>l.who===w&&l.skill===plan.skill&&l.level<=plan.level&&l.era<=e).map(l=>l.id)
+  const id=plan.id+':made:'+w+':'+t
+  gain(w,id,[...deps,...tool.requires,...spent.requires],q,plan.wear)
+  if(tool.who!==w)g.contributors.push(tool.who)
+  g.projects=g.projects.filter(x=>x!==p)
+  report('Craft',names[w]+' made '+plan.name,quality(q)+' quality · '+label(spent.id)+' spent. '+label(tool.id)+' kept.',w,r,roll,id)
+ }
+ names.forEach((name,w)=>{
+  const held=items(g,w),risk=held.filter(i=>!i.protected)
+  if(!held.length)return
+  const roll=die(g.seed,t,60+w)
+  if(roll<=(effect(g,'forget',w)?2:1)&&risk.length){
+   const item=risk[Math.floor(random(g.seed,t,79+w)*risk.length)]
+   report('Loss',name+' lost '+label(item.id),'Dropped in the '+rooms[places[w]]+'. Protect important items with a ribbon.',w,places[w],roll,item.id)
+   g.items=g.items.filter(x=>x!==item);returned.push(label(item.id));recycle(g,item.id)
+  }else report('Kept',name+' kept '+held.map(x=>label(x.id)).join(', '),risk.length?'No unprotected item lost.':'Protected from loss.',w,places[w],roll)
+ })
+ if(returned.length)report('Cleanup','Returned to supply',returned.join(', ')+'. Unclaimed cards leave every decade.')
+ g.effects=g.effects.filter(x=>{if(x.until<=t){recycle(g,x.id);return false}return true})
+ g.table=[];g.unused+=Math.max(0,3-g.used.length)
+ g.history.push({turn:t,frames,rolls,changes,drawn:g.drawn,played:g.played})
+ if(t===9){g.done=true;return}
+ if(e===2){
+  for(const id of g.players[g.active].abilities)recycle(g,id)
+  g.players[g.active].abilities=[]
+ }
+ g.turn++;g.used=[];g.picked=[];g.passage=false;g.quick=-1;g.plays=g.doors=3;g.swapped=false;g.drawn=g.played=0;draw(g)
+}
