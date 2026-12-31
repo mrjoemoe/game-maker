@@ -1,75 +1,67 @@
-# The Thirteenth Bell · Goal edition
+# The Thirteenth Bell · Blackwood Manor
 
 ## The moment you need to create
 
-Choose one of three story cards. Each deal has a tested solution. After the ninth resident phase, the named resident must be in the target room with the required object, wearing it if it is clothing. A guest may need to join them in guided play. Check **Your goal** for the story, destination and recipe.
+Choose one of three random goals from six stories. At the end of turn nine, the named resident must carry or wear the specified object in the specified room. You can change what the residents find. They decide who takes it and what to make.
 
-Each of three cycles visits the Past (1885), Present (1895) and Future (1905). Tap any decade to inspect it. You can act only in the current one. Skills and possessions stay with residents from their original decade forward. Only your hand takes cards backwards after turns 3 and 6.
+| Cycle | Past · 1885 | Present · 1895 | Future · 1905 |
+| --- | --- | --- | --- |
+| First | 1 | 2 | 3 |
+| Second | 4 | 5 | 6 |
+| Final | 7 | 8 | 9 |
 
-## Your turn
+Each resident phase covers ten years. After turns three and six, residents return home with only their three innate skill points. Loose objects, possessions, learned skills, modifiers and abilities reset. You return to the Grand Hall with the cards in your hand. Your score, goal, history, layout and pins remain.
 
-1. Open with three Past cards. Draw two automatically from the current decade on turns 2–9. Exchange one card before your first play or pickup if you like.
-2. Move your hourglass up to three doors total. Tap a room to inspect its occupants, cards and walking route. To stop along the way, select the intermediate room first.
-3. Play one card in each of up to three different rooms, including the starting room. Returning to a room does not refresh its play. Quick Hands and Borrowed Hour grant extra actions. Each room has three object slots.
-4. Leave objects for anyone to find. The six numbers on the card preview show who would win each possible roll with current inventory space. A modifier can influence a specific resident. The room you choose matters even if the resident is far away.
-5. Collect one object per visited room for free. Walk there, tap the room and choose **Collect**. An authored book needs to be collected before the next claim phase if you plan to bring it back.
-6. Hold any number of cards while acting. Before ending, play or discard down to seven. Tap a card and choose **Discard card** for a free discard. Deck cards return to their own piles. A discarded creation must be made again. Undo works until you end the turn.
-7. Choose **End turn**. Pause, step, run at 4× or skip to the results. All twelve room dice stay visible on the board during playback. Inspect previous turns and replay any event sequence in History.
+## Five actions
 
-## How the household responds
+The 16 rooms form a new four-by-four grid each game. Find the gold **YOU** marker. Tap any tile to inspect its occupants, cards and walking cost. You start each turn by drawing three cards from that decade’s 18-card deck.
 
-**Movement.** Residents rest on 1. With an invitation, a 2+ draws them up to two doors towards the invitation, or three with Diplomat. Otherwise they explore on 2, return home on 5 and follow an interest or head home on the remaining faces. Residents can claim remotely. Location matters for goals.
-
-**Room order.** Your final room resolves first. Next come rooms one door away, then two and so on. Equally distant rooms follow the board from left to right and top to bottom, starting one tile later each turn and wrapping around. Open **Claim order** to see both orders before ending.
-
-**Claims.** A single six-sided die applies to every object in a room in placement order. All six residents compare that die to their thresholds. A 2+ succeeds on five faces. The shared mat shows claim and study checks. A lesson book uses the study threshold. Passing a check qualifies a resident for the contest.
-
-- The ★ favourite always qualifies and gets first claim if there is space. Alice favours the Library, Edmund the Observatory, Clara the Ballroom, Thomas the Workshop, Margaret the Grand Hall and Henry the Conservatory.
-- The first other eligible resident wins when the favourite is full or the room has no favourite. The first resident in the deal’s shuffled order moves to the back each new turn. Winning leaves priority unchanged.
-- A resident may win repeatedly up to five objects in total, including worn pieces and unread books. Full residents skip claims. If nobody qualifies, cleanup removes the object.
-
-**Study.** Each reader studies one usable book, or two with Inspiration. A primer teaches I. The next manual requires the previous level. Readers return used books to supply and retain the skill. Unread books occupy space. Rewriting a lesson at its original room and decade costs a play and removes dependent learning and creations. Review the consequences first. A copy in your hand survives and may be taught again.
-
-**Loss and cleanup.** Each owner rolls once. A 1 costs one unprotected object. Forgetfulness also loses on 2. Keeper’s Ribbon, Sentimental Attachment and Protective Case protect individual items. Unclaimed and lost deck cards return to their own piles. Removed creations must be made again.
-
-## Making things
-
-Open **Resident handbook** to compare each resident’s skills and supplies with the 24 recipes. This is a reference. Each resident decides what to make after cleanup and attempts at most one creation or repair.
-
-1. With a Writing kit or Research notebook and a skill at I or II, the author writes the next level of the strongest eligible skill. A tie favours their own speciality. The book appears in the author’s favourite room.
-2. Otherwise the resident tries the first complete recipe in handbook order. The skill, material and tool must be present. Workshop assistant allows a borrowed tool. The maker keeps the tool and uses the material on success.
-3. If no complete recipe is ready, a resident with an imperfect item, its tool and skill can repair it without another material.
-
-| Quality die after modifiers | What happens |
+| Action | Cost |
 | --- | --- |
-| 1 | Keep supplies for another attempt |
-| 2–3 | Imperfect but usable |
-| 4–5 | Standard |
-| 6 | Perfect |
+| Walk through one to three adjoining doors | 1 |
+| Walk four to six doors using two moves together | 2 |
+| Leave one card in your room, up to three loose objects per room | 1 |
+| Collect a loose object or a crafted item held by a resident in your room | 1 |
+| Exchange one to three hand cards for the same number of available cards in this decade's deck | 1, once per turn |
+| Discard down to seven cards or fewer before ending | Free |
 
-The handbook identifies which creations the maker wears or keeps and which go to a named room. Room creations survive the phase that produced them. Leave one on its tile for the next applicable claims, or collect it yourself. A Future creation stays in the Future until that era returns. A full destination delays production. A creation left on a tile after the ninth phase cannot satisfy a goal.
+Use **Exchange** beside Undo, from the draw pile or from a hand card. Tap **Add another card** to include up to three pairs. A physical card returns to its original deck. Discarded or traded creations leave play. Undo restores the full exchange, action and allowance. Undo works until you end your turn.
 
-## Walkthrough · The Midnight Dress
+## The household
 
-Open **Tutorial · Alice’s Midnight Dress**. Follow the gold outline. Use **End turn** after each row, then watch the result or choose **Skip** and **Continue**. The other three guided stories and your normal game have separate saves.
+1. Residents move. A Formal invitation attracts a guest up to two spaces on 2+. A 1 means rest. An invitation lasts through this cycle.
+2. The traveller's final room goes first. The house works outwards by distance, rotating equally distant rooms. Each room has one die visible at its top right during playback. Pause, step, speed up or skip. Open History to replay a turn.
+3. Resolve loose objects in placement order. A resident can claim from anywhere on a passing roll. A 4+ needs at least four. The favourite has priority and always passes. The rotating resident order breaks other ties. Full mats skip claims. Worn items count towards the five-object limit. Return unclaimed deck cards to their original piles.
+4. Residents study, immediately make all eligible recipes, then check their possessions. Ingredients are consumed and tools stay. If two recipes need the same input the first eligible recipe uses it. A quality roll gives an imperfect result on 1–2, standard on 3–5 or perfect on 6. A resident rolling 1 on the loss check loses one unprotected object. Fresh creations are safe that decade.
+5. Look in the maker’s favourite room, inventory or wardrobe for the result. When a destination room is full the maker keeps the result. Pick up a room creation before the next resident phase or leave it for the residents to claim.
 
-| Turn | Actions and consequences |
+## A book for every skill
+
+Anyone can learn Weaving, Engineering, Performance, Carpentry, Diplomacy and Botany to level III. Only the starting points and exclusive recipes vary. The handbook includes 12 ordinary shared objects, six shared manual families with two editions each, and 18 exclusive products. That gives 42 craftable outputs. Anyone can carry them.
+
+| Book | How to obtain it |
 | --- | --- |
-| 1 · Past | Walk from the Grand Hall to the Library. Leave the Weaving primer. Alice has first claim and learns Weaving I. |
-| 2 · Present | Stay in the Library and play a Writing kit. Alice writes Weaving II and leaves it in the Library after cleanup. |
-| 3 · Future | Tap the Library and collect Weaving II. End the turn with the book in hand. |
-| 4 · Past | Leave Weaving II in the Library. Walk to the Clocktower and play Formal invitation for Alice. Watch her learn the new technique. |
-| 5 · Present | Return to the Library and leave the second Writing kit. Alice writes Weaving III. |
-| 6 · Future | Collect Weaving III in the Library. Discard Hardwood, Borrowed Hour and Vacuum tube. Bring the book back. |
-| 7 · Past | Leave Weaving III in the Library. Walk to the Bedroom and leave Blue silk. The Bedroom resolves first. Alice can win both claims. |
-| 8 · Present | Return to the Library and leave the Mechanical loom. Discard Good Fortune. Alice now has everything to make and wear the Midnight dress. |
-| 9 · Future | Walk to the Clocktower and play Keeper’s Ribbon on Alice’s dress. Discard Curiosity. Watch Alice lose her loom and keep the dress. |
+| I | Draw or exchange for the primer from the Past deck |
+| II | A resident with skill I uses one Writing kit |
+| III | A resident with skill II uses a new Writing kit |
+
+A Writing kit is available in each era. The last book studied that decade determines the subject and the next edition. With no new book the resident writes about their speciality at the highest eligible level. Leave a subject book and a kit together to encourage a resident to publish outside their speciality. Reading a higher edition teaches that level immediately.
+
+### Thomas and the Manor model
+
+1. On turn one, leave a Writing kit in the Workshop. Thomas starts with Carpentry I and writes Carpentry II.
+2. Leave the book in place. On turn two add another kit. Thomas can now claim the book and kit, read II and write III.
+3. On turn three collect III in the Workshop before the reset. Carry the book through the next cycle along with Hardwood, Hand tools and a Formal invitation.
+4. On turn seven leave the book, Hardwood and Hand tools in the Workshop. Thomas reads III and makes the model. Leave the model for him to claim.
+5. On turn eight play the Formal invitation for Thomas in the Library. Check his location and inventory after the last Future. The guided story uses a repeatable deal, while ordinary movement rolls vary.
+
+### Margaret and the Royal invitation
+
+Open the handbook at **Royal invitation → Royal paper**. Henry starts with Botany II and Carpentry I. Leave Fine paper and Reed in the Conservatory and collect his Royal paper before a rewind. A kit in the Grand Hall lets Margaret publish Diplomacy III. Another in the Ballroom lets Clara publish Performance II. Bring both books and the paper back in your hand. Leave all three in the Grand Hall for Margaret. A Formal invitation is a separate movement card.
 
 ## Score
 
-Earn 100 for the final goal and 20 each for a perfect object, involving three residents and avoiding Good Fortune. Successful learning, publishing, claiming, making or lending a tool counts towards participation. Bank one point per unused standard placement. Only normal wins update the local best.
-
----
+Earn 100 points for the goal and 20 each for a perfect target object, three contributing residents and avoiding Good Fortune. Each unused action adds one point. A final score can include bonuses even when the main goal fails.
 
 # Classic edition
 

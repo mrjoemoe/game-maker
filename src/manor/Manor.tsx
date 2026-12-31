@@ -37,13 +37,15 @@ import {
   traits,
   affinity,
   roman,
-} from "../content";
-import { path } from "../game";
+} from "./house";
+
 import { Face } from "../art";
 import {
   base,
   colors,
-  epilogues,
+  innate,
+  handbookGroups,
+  planFor,
   goals,
   goalText,
   guides,
@@ -60,7 +62,6 @@ import {
   goal,
   person,
   start,
-  ability,
   invite,
   replayState,
   perform,
@@ -76,9 +77,11 @@ import {
   issue,
   steps,
   era,
-  occupied,
+  portable,
+  routeBetween,
+  walkCost,
   roomCards,
-  percent,
+  threshold,
   odds,
   outcome,
   targets,
@@ -91,6 +94,8 @@ import {
 import { guided, offer, actionMatches, type Deal } from "./guide";
 import { SymbolCard, Vignette, tint, roomColor } from "./Art";
 import { Library, OddsTable, Recipe } from "./Library";
+import { Exchange } from "./Exchange";
+import { Tree, entryName, suggested } from "./Handbook";
 type Save = {
   showHints?: boolean;
   deal: Deal;
@@ -106,7 +111,7 @@ function begin(deal: Deal): Save {
     undo: [],
   };
 }
-const practiceKey = (p: number) => "blackwood-goals-v2-" + p;
+const practiceKey = (p: number) => "blackwood-decades-v4-" + p;
 function resume(p: number): Save | null {
   try {
     const saved = JSON.parse(localStorage.getItem(practiceKey(p)) ?? "null");
@@ -203,39 +208,35 @@ function Pitch({ deal, pick }: { deal: Deal; pick: () => void }) {
 const tips = [
   [
     "Your goal",
-    "Finish the ninth resident phase with the named resident carrying or wearing the object in the target room. Your traveller cannot win by holding it.",
+    "After nine turns, the named resident must be in the right room with the required item. Open the handbook to trace ingredients backwards and pin a recipe.",
   ],
   [
-    "Your turn",
-    "Tap a room to walk up to three doors in total. Play one card in each of up to three rooms, including your starting room. Walk to a room to collect one object there for free. Tap any room to inspect its contents.",
+    "Five actions",
+    "Find the gold YOU marker. Walk up to three spaces per action. Placing or picking up one card costs one action. A room can hold three objects. Undo any move before ending.",
   ],
   [
-    "The draw pile",
-    "Start with three Past cards. Draw two each following turn from that decade. Exchange once before playing or collecting. Hold as many as you like until you end your turn, then keep up to seven. Discarding is free. Only your hand travels back from the Future.",
+    "Your hand",
+    "Draw three random cards from the active deck each turn. Once each turn, spend one action to exchange up to three cards with the active deck. Discard for free to finish with seven or fewer.",
   ],
   [
-    "The residents",
-    "Residents move on their own. An invitation draws a guest up to two doors on a 2+. All six can then claim from anywhere. Your last room resolves first, then the nearest rooms. Ties between equally distant rooms rotate each turn.",
+    "Ten years pass",
+    "Residents move, then compete for every loose object. Your final room goes first. A 4+ means a roll of four or higher. The ★ favourite takes priority, then rotating claim order. Full residents skip claims.",
   ],
   [
-    "Who gets an object?",
-    "One die per room. Residents who meet their threshold compete for every card there. A ★ favourite has first claim. Otherwise the first eligible resident in the rotating order wins. A full resident skips claims. Five objects fit, including worn pieces.",
+    "Crafting",
+    "Any resident can learn any skill. Draw level I primers only. Add a Writing kit to skill I for book II or skill II for book III. A book teaches its full level in one turn. Residents immediately make everything their skills and supplies allow. The first matching recipe consumes shared ingredients. Dice determine quality, never failure. Only the named maker can craft an exclusive object. Anyone can carry it.",
   ],
   [
-    "Lessons & books",
-    "Use a primer at a favourite room to teach level I. Play a writing kit in the Present. Pick up the published book from the author’s favourite room in the Future, bring it back and teach level II. Repeat for III. Use Rewrite at the original scene to remove an earlier lesson. Carried books survive.",
+    "Collecting",
+    "Visit a tile to collect a creation there, including one carried by a resident in that room. A 1 can cost a possession. New creations are safe for their first decade.",
   ],
   [
-    "Making objects",
-    "The Resident handbook shows the skill, material and tool for each recipe. After losses, residents write, make or repair one item automatically. Some creations stay with the maker and others appear in a specific room for you to collect or leave for the next claims.",
-  ],
-  [
-    "Loss & cleanup",
-    "A 1 costs the owner one unprotected possession. A ribbon protects an object. Loose cards return to their decks before residents make new objects. Skills, possessions and ongoing effects flow forward. Traveller abilities clear at the jump back.",
+    "Rewind",
+    "After turns 3 and 6 everyone returns home with their three innate points. The house resets. Only cards in your hand travel back. Every new game shuffles all 16 rooms.",
   ],
   [
     "Score",
-    "100 for the goal, 20 each for a perfect item, involving three residents and avoiding Good Fortune. Bank one point per unused standard placement. Only wins set a best.",
+    "100 for success, 20 each for a perfect item, three contributing residents and avoiding Good Fortune. Bank one point per unused action.",
   ],
 ];
 const titles: Record<string, string> = {
@@ -247,6 +248,7 @@ const titles: Record<string, string> = {
   map: "Shared mat",
   player: "Traveller mat",
   deck: "Draw pile",
+  exchange: "Exchange cards",
   handbook: "Resident handbook",
   order: "Claim order",
   goal: "Your goal",
@@ -260,7 +262,7 @@ const titles: Record<string, string> = {
 };
 function readBest(id: number) {
   try {
-    return Number(localStorage.getItem("manor-best-" + id)) || 0;
+    return Number(localStorage.getItem("manuals-best-" + id)) || 0;
   } catch {
     return 0;
   }
@@ -273,9 +275,17 @@ export function Manor({ practice }: { practice: number }) {
   const [who, select] = useState(0),
     [room, locate] = useState(0),
     [card, choose] = useState(""),
-    [pi, pick] = useState(0),
+    [entry, pick] = useState(""),
     [extra, option] = useState(""),
     hand = useRef<HTMLDivElement>(null);
+
+  const [pinned, pinRecipe] = useState<number>(() => {
+    try {
+      return Number(localStorage.getItem(practiceKey(practice) + "-pin") ?? -1);
+    } catch {
+      return -1;
+    }
+  });
   const [edges, setEdges] = useState({ left: false, right: false });
   const [look, inspect] = useState(-1),
     [pin, follow] = useState(-1),
@@ -309,6 +319,83 @@ export function Manor({ practice }: { practice: number }) {
     ordered = report?.order ?? roomOrder(g);
   const excess = Math.max(0, g.hand.length - handLimit);
   const inRoom = roomCards(g, room, now);
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    const entry = document
+      .querySelector<HTMLScriptElement>('script[type="module"][src]')
+      ?.getAttribute("src");
+    if (!entry?.includes("/assets/") || location.protocol !== "https:") return;
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const page = await fetch(location.pathname, { cache: "no-store" });
+        const html = await page.text();
+        if (page.ok && html.includes("/assets/") && !html.includes(entry)) {
+          clearInterval(timer);
+          setAvailable(true);
+        }
+      } catch {}
+    }, 10000);
+    return () => clearInterval(timer);
+  }, []);
+  function isNewDeal() {
+    try {
+      return !localStorage.getItem(practiceKey(practice));
+    } catch {
+      return true;
+    }
+  }
+  const pendingDeal = useRef(!!save && moves.length === 0 && isNewDeal());
+  useEffect(() => {
+    if (!pendingDeal.current || !save || panel || trace >= 0 || g.done) return;
+    pendingDeal.current = false;
+    const row = hand.current;
+    if (!row) return;
+    row.scrollLeft = row.scrollWidth;
+    row.scrollTop = row.scrollHeight;
+    const origin = Array.from(
+      document.querySelectorAll<HTMLElement>(".v-draw-source"),
+    )
+      .find((el) => el.offsetWidth > 0)
+      ?.getBoundingClientRect();
+    if (!origin || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const cards = Array.from(
+      row.querySelectorAll<HTMLElement>(".v-card"),
+    ).slice(-3);
+    cards.forEach((el, i) => {
+      const box = el.getBoundingClientRect(),
+        dx = origin.left + origin.width / 2 - box.left - box.width / 2,
+        dy = origin.top + origin.height / 2 - box.top - box.height / 2;
+      const back = document.createElement("i");
+      back.className = "v-flying v-back v-era-" + active;
+      Object.assign(back.style, {
+        left: box.left + "px",
+        top: box.top + "px",
+        width: box.width + "px",
+        height: box.height + "px",
+      });
+      document.body.appendChild(back);
+      const anim = back.animate(
+        [
+          {
+            transform:
+              "translate(" + dx + "px," + dy + "px) scale(.46) rotate(-8deg)",
+          },
+          { transform: "rotateY(90deg)" },
+        ],
+        { duration: 440, delay: 165 * i, fill: "both", easing: "ease-in-out" },
+      );
+      anim.onfinish = () => back.remove();
+      el.animate(
+        [
+          { opacity: 0, transform: "rotateY(-90deg)" },
+          { opacity: 1, transform: "rotateY(0)" },
+        ],
+        { delay: 165 * i + 415, duration: 240, fill: "backwards" },
+      );
+    });
+  }, [save, panel, trace]);
   const occupants = (r: number) =>
     names.filter((_, i) => places[i] === r).join(", ") || "No residents";
   useEffect(() => {
@@ -323,12 +410,16 @@ export function Manor({ practice }: { practice: number }) {
     resize.observe(row);
     row.addEventListener("scroll", update);
     const focus = row.querySelector<HTMLElement>("[aria-current=step]");
-    if (focus)
+    if (focus) {
+      row.scrollTop +=
+        focus.getBoundingClientRect().top -
+        row.getBoundingClientRect().top -
+        (row.clientHeight - focus.clientHeight) / 2;
       row.scrollLeft +=
         focus.getBoundingClientRect().left -
         row.getBoundingClientRect().left -
         (row.clientWidth - focus.clientWidth) / 2;
-    else if (!assist) row.scrollLeft = row.scrollWidth;
+    } else if (!assist) row.scrollLeft = row.scrollWidth;
     update();
     return () => {
       resize.disconnect();
@@ -390,12 +481,19 @@ export function Manor({ practice }: { practice: number }) {
       );
       const final = outcome(live);
       if (!guidedMode && final.win && final.points > readBest(m.id))
-        localStorage.setItem("manor-best-" + m.id, String(final.points));
+        localStorage.setItem("manuals-best-" + m.id, String(final.points));
     } catch {
       warn(true);
     }
   }, [save, assist]);
   function launch(d: Deal) {
+    pendingDeal.current = true;
+    pinRecipe(-1);
+    try {
+      localStorage.removeItem(practiceKey(practice) + "-pin");
+    } catch {
+      warn(true);
+    }
     saveGame(begin(d));
     close();
     inspect(-1);
@@ -453,7 +551,10 @@ export function Manor({ practice }: { practice: number }) {
     });
     close();
     inspect(-1);
-    if (a.op === "end") replay(g.turn - 1);
+    if (a.op === "end") {
+      pendingDeal.current = !copy.done;
+      replay(g.turn - 1);
+    }
   }
   function back() {
     if (undo.length) {
@@ -468,8 +569,14 @@ export function Manor({ practice }: { practice: number }) {
     }
   }
   function openHandbook(index = plans.indexOf(m.plan)) {
-    pick(index);
-    select(hero);
+    openEntry(plans[index].id);
+  }
+  function openEntry(id: string, preview?: number) {
+    const index = document.querySelector<HTMLDetailsElement>(".v-skills-index");
+    if (index) index.open = false;
+    pick(id);
+    select(preview ?? suggested(planFor(id), g, now, hero));
+    document.querySelector(".v-sheet")?.scrollTo(0, 0);
     show("handbook");
   }
   function openResident(w: number) {
@@ -480,6 +587,12 @@ export function Manor({ practice }: { practice: number }) {
     locate(r);
     option(next?.op === "take" ? (next.extra ?? "") : "");
     show("room");
+  }
+  const canTrade =
+    writing && !g.swapped && g.actions > 0 && g.hand.length > 0 && !guidedMode;
+  function openTrade(id = "") {
+    choose(id);
+    show("exchange");
   }
   function playCard(id: string) {
     choose(id);
@@ -497,7 +610,9 @@ export function Manor({ practice }: { practice: number }) {
     const reason = issue(g, a);
     return (
       <button
-        className={a.op === "discard" ? "v-btn" : "v-btn v-bright"}
+        className={
+          a.op === "discard" || a.op === "redraw" ? "v-btn" : "v-btn v-bright"
+        }
         aria-current={next && actionMatches(next, a) ? "step" : undefined}
         disabled={!writing || !!reason || !allowed(a)}
         title={reason}
@@ -625,13 +740,14 @@ export function Manor({ practice }: { practice: number }) {
   function board() {
     return (
       <div className="v-board">
-        {rooms.map((n, r) => {
+        {g.layout.map((r) => {
+          const n = rooms[r];
           const home = homes.indexOf(r),
             hereNow = here === r,
             showing = frame?.room === r,
             people = names.map((_, i) => i).filter((w) => places[w] === r);
           const cards = roomCards(g, r, now),
-            published = cards.some((x) => x.id.includes(":book:"));
+            published = cards.some((x) => x.id.startsWith("lesson"));
           const target =
             (next?.op === "walk" && next.room === r) ||
             (next?.op === "take" && hereNow);
@@ -644,8 +760,8 @@ export function Manor({ practice }: { practice: number }) {
                 "v-room " +
                 (hereNow ? "v-here " : "") +
                 (showing ? "v-lit " : "") +
-                (writing && cost > g.doors ? "v-far " : "") +
-                (g.used.includes(r) && writing ? "v-used" : "")
+                (writing && walkCost(g, r) > g.actions ? "v-far " : "") +
+                ""
               }
               aria-current={target ? "step" : undefined}
               onClick={() => openRoom(r)}
@@ -666,7 +782,7 @@ export function Manor({ practice }: { practice: number }) {
                   {hereNow
                     ? "You are here"
                     : cost + " door" + (cost === 1 ? "" : "s")}{" "}
-                  · Room {ordered.indexOf(r) + 1} of 12
+                  · Room {ordered.indexOf(r) + 1} of 16
                 </small>
                 {home >= 0 && <small>★ {names[home]} has priority</small>}
               </span>
@@ -695,12 +811,13 @@ export function Manor({ practice }: { practice: number }) {
               </span>
               {hereNow && (
                 <span className="v-token">
-                  <Hourglass size={19} />
+                  <Hourglass size={15} />
+                  YOU
                 </span>
               )}
               {!report && pin >= 0 && (
                 <span className="v-pct">
-                  {percent(odds(g, pin, r, "claim", now))}
+                  {threshold(odds(g, pin, r, "claim", now))}
                 </span>
               )}
               {report && (
@@ -715,13 +832,15 @@ export function Manor({ practice }: { practice: number }) {
     );
   }
   const key = base(card),
-    current = plans[pi],
+    current = planFor(entry),
     stats = items(g, who, now),
     ready = readyRecipes(g, who, now);
   const destination = invite(g, who, now);
   const guestDistance =
-    destination === undefined ? 0 : path(places[who], destination).length;
-  const travel = Math.ceil(guestDistance / (ability(g, "diplomat") ? 3 : 2));
+    destination === undefined
+      ? 0
+      : routeBetween(g, places[who], destination).length;
+  const travel = Math.ceil(guestDistance / 2);
   const lostIngredient = g.history
     .flatMap((h) => h.frames)
     .findLast(
@@ -729,7 +848,7 @@ export function Manor({ practice }: { practice: number }) {
         f.phase === "Loss" &&
         f.who === hero &&
         f.object &&
-        [m.plan.material, m.plan.tool, m.product].includes(
+        [...m.plan.ingredients, ...m.plan.tools, m.product].includes(
           base(f.object) as typeof m.product,
         ),
     );
@@ -737,14 +856,12 @@ export function Manor({ practice }: { practice: number }) {
     .flatMap((h) => h.frames)
     .findLast((f) => f.phase === "Craft" && f.who === hero);
   const participants = Array.from(new Set(g.contributors)).map((w) => names[w]);
-  const movesToHere = Math.ceil(
-    path(places[who], here).length / (ability(g, "diplomat") ? 3 : 2),
-  );
+  const movesToHere = Math.ceil(routeBetween(g, places[who], here).length / 2);
   const bonusHelp = (
     <small>
       Three-resident bonus · {participants.length}/3. Count residents who learn,
-      publish, claim, craft or lend a tool. Playing a modifier alone earns no
-      credit. {participants.join(" · ")}
+      publish, claim or craft. Playing a modifier alone earns no credit.{" "}
+      {participants.join(" · ")}
     </small>
   );
   const play: Action = {
@@ -829,6 +946,14 @@ export function Manor({ practice }: { practice: number }) {
   return (
     <div className="manor">
       {nav}
+      {available && (
+        <button
+          className="v-refresh v-btn v-bright"
+          onClick={() => location.reload()}
+        >
+          Update ready · Refresh
+        </button>
+      )}
       {blocked && (
         <small>Storage is full. This session may not resume on reload.</small>
       )}
@@ -836,13 +961,13 @@ export function Manor({ practice }: { practice: number }) {
         <div className="v-home">
           <div className="v-intro">
             <div className="v-kicker">
-              Solo adventure &nbsp; ✦ &nbsp; Nine turns
+              16 rooms &nbsp; ✦ &nbsp; Five actions &nbsp; ✦ &nbsp; Nine turns
             </div>
             <h1>Choose your story</h1>
             <p>
-              Travel through three decades. Shape the lives of six residents.
+              Explore a newly shuffled mansion across three decades.
               <br />
-              Can you bring one of these moments to life?
+              Only your hand survives a rewind.
             </p>
           </div>
           <button className="v-learn" onClick={() => guide(0)}>
@@ -862,228 +987,272 @@ export function Manor({ practice }: { practice: number }) {
         </div>
       ) : (
         <>
-          <div className="v-layout">
-            <div className="v-left v-side">
-              <button
-                className="v-kicker"
-                title="See first claim and room order"
-                onClick={() => show("order")}
-              >
-                <Users size={17} />
-                Claim order <ChevronRight size={15} />
-              </button>
-              {roster()}
-              <button className="v-btn" onClick={() => show("map")}>
-                <Dices size={17} />
-                Shared mat
-              </button>
-            </div>
-            <div className="v-centre">
-              {eraButtons()}
-              {board()}
-              {frame ? (
-                <div className="v-playback">
-                  <div className="v-row">
-                    {frame.who !== undefined && <Resident w={frame.who} />}
-                    {frame.object && <SymbolCard id={frame.object} />}
-                    <span className="v-grow">
-                      <small>
-                        {frame.phase} · {offset + 1} / {report.frames.length}
-                      </small>
-                      <b>{frame.title}</b>
-                      <small>{frame.text}</small>
-                    </span>
-                    {frame.roll && (
-                      <span className="v-dice">{"⚀⚁⚂⚃⚄⚅"[frame.roll - 1]}</span>
-                    )}
-                  </div>
-                  <div className="v-row v-center">
-                    <button
-                      className="v-btn"
-                      aria-label={paused ? "Play" : "Pause"}
-                      onClick={() => pause(!paused)}
-                    >
-                      {paused ? <Play size={17} /> : <Pause size={17} />}
-                    </button>
-                    <button
-                      className="v-btn"
-                      aria-label="Step"
-                      onClick={() => {
-                        pause(true);
-                        advance();
-                      }}
-                    >
-                      <StepForward size={17} />
-                    </button>
-                    <button className="v-btn" onClick={() => speed(!fast)}>
-                      {fast ? "4×" : "1×"}
-                      <ChevronsRight size={16} />
-                    </button>
-                    <button className="v-btn" onClick={finish}>
-                      Skip
-                      <SkipForward size={16} />
-                    </button>
-                  </div>
-                </div>
-              ) : now !== active ? (
-                <button className="v-guide" onClick={() => inspect(-1)}>
-                  Viewing {eras[now]} · Return to {eras[active]}{" "}
-                  <ArrowRight size={16} />
-                </button>
-              ) : pin >= 0 ? (
-                <button className="v-guide" onClick={() => follow(-1)}>
-                  {names[pin]} · Object acquisition odds <X size={16} />
-                </button>
-              ) : (
+          <div className="v-tabletop">
+            <div className="v-layout">
+              <div className="v-left v-side">
                 <button
-                  className="v-guide"
-                  onClick={() => show(g.done ? "end" : "steps")}
+                  className="v-kicker"
+                  title="See first claim and room order"
+                  onClick={() => show("order")}
                 >
-                  <Compass size={20} />
-                  <span className="v-grow">
-                    {g.done ? (
-                      <b>
-                        {result.win ? "History restored" : "History unsettled"}{" "}
-                        · {result.points} points
-                      </b>
-                    ) : assist && step ? (
-                      <>
-                        <b>
-                          Step {moves.length + 1} · {step.title}
-                        </b>
-                        <small>
-                          {moves.length === 0
-                            ? goalText(m.id) +
-                              (g.guest >= 0
-                                ? " " + names[g.guest] + " must join them."
-                                : "")
-                            : step.why}
-                        </small>
-                      </>
-                    ) : (
-                      <>
-                        <b>
-                          {m.title} · {names[hero]}
-                        </b>
-                        <small>{goalText(m.id)} Tap for a walkthrough.</small>
-                      </>
-                    )}
-                  </span>
-                  <ChevronRight size={17} />
+                  <Users size={17} />
+                  Claim order <ChevronRight size={15} />
                 </button>
-              )}
-            </div>
-            <div className="v-right v-side">
-              <button className="v-kicker" onClick={() => show("goal")}>
-                <Target size={17} />
-                Your goal
-                <ChevronRight size={15} />
-              </button>
-              {quest()}
-              <button className="v-btn" onClick={() => openHandbook()}>
-                <BookOpen size={16} />
-                Resident handbook
-              </button>
-              <button className="v-deck" onClick={() => show("deck")}>
-                <i />
-                <span>
-                  <strong>{eras[now]} deck</strong>
-                  <small>{g.piles[now].length} cards · Draw pile</small>
-                </span>
-              </button>
-            </div>
-          </div>
-          <div className="v-bottom">
-            <div className="v-budget">
-              <button onClick={() => show("player")}>
-                <Hourglass size={18} />
-                Traveller
-                <ChevronRight size={14} />
-              </button>
-              <div title="Doors you can still cross">
-                <Footprints size={15} />
-                Doors
-                <Pips n={g.doors} />
+                {roster()}
+                <button className="v-btn" onClick={() => show("map")}>
+                  <Dices size={17} />
+                  Shared mat
+                </button>
               </div>
-              <div title="Cards you can still play">
-                <Layers size={15} />
-                Plays
-                <Pips n={g.plays} />
-              </div>
-              <div
-                className={excess ? "v-excess" : "v-count"}
-                title="Keep up to seven at turn end"
-              >
-                Hand {g.hand.length}/{handLimit}
-              </div>
-            </div>
-            <div className="v-hand">
-              {handArrow(-1)}
-              <div className="v-cards" ref={hand}>
-                {!g.hand.length && (
-                  <small>Empty hand · Draw two next turn</small>
-                )}
-                {g.hand.map((id) => (
-                  <button
-                    key={id}
-                    data-card={id}
-                    onClick={() => playCard(id)}
-                    className="v-card"
-                    style={tint(
-                      kind(id) === "Object"
-                        ? "#a35925"
-                        : kind(id) === "Resident"
-                          ? "#217c66"
-                          : "#71498c",
-                    )}
-                    aria-current={
-                      (next?.op === "play" || next?.op === "discard") &&
-                      next.id === id
-                        ? "step"
-                        : undefined
-                    }
-                    title={info(id)}
-                  >
-                    <small>{kind(id)}</small>
-                    <SymbolCard id={id} size={30} />
-                    <b>{label(id)}</b>
-                    <small>
-                      {source(id) >= 0
-                        ? eras[source(id)]
-                        : id.includes(":book:")
-                          ? "Published"
-                          : "Crafted"}
-                    </small>
+              <div className="v-centre">
+                {eraButtons()}
+                {board()}
+                {frame ? (
+                  <div className="v-playback">
+                    <div className="v-row">
+                      {frame.who !== undefined && <Resident w={frame.who} />}
+                      {frame.object && <SymbolCard id={frame.object} />}
+                      <span className="v-grow">
+                        <small>
+                          {frame.phase} · {offset + 1} / {report.frames.length}
+                        </small>
+                        <b>{frame.title}</b>
+                        <small>{frame.text}</small>
+                      </span>
+                      {frame.roll && (
+                        <span className="v-dice">
+                          {"⚀⚁⚂⚃⚄⚅"[frame.roll - 1]}
+                        </span>
+                      )}
+                    </div>
+                    <div className="v-row v-center">
+                      <button
+                        className="v-btn"
+                        aria-label={paused ? "Play" : "Pause"}
+                        onClick={() => pause(!paused)}
+                      >
+                        {paused ? <Play size={17} /> : <Pause size={17} />}
+                      </button>
+                      <button
+                        className="v-btn"
+                        aria-label="Step"
+                        onClick={() => {
+                          pause(true);
+                          advance();
+                        }}
+                      >
+                        <StepForward size={17} />
+                      </button>
+                      <button className="v-btn" onClick={() => speed(!fast)}>
+                        {fast ? "4×" : "1×"}
+                        <ChevronsRight size={16} />
+                      </button>
+                      <button className="v-btn" onClick={finish}>
+                        Skip
+                        <SkipForward size={16} />
+                      </button>
+                    </div>
+                  </div>
+                ) : now !== active ? (
+                  <button className="v-guide" onClick={() => inspect(-1)}>
+                    Viewing {eras[now]} · Return to {eras[active]}{" "}
+                    <ArrowRight size={16} />
                   </button>
-                ))}
+                ) : pin >= 0 ? (
+                  <button className="v-guide" onClick={() => follow(-1)}>
+                    {names[pin]} · Object acquisition odds <X size={16} />
+                  </button>
+                ) : (
+                  <button
+                    className="v-guide"
+                    onClick={() =>
+                      g.done
+                        ? show("end")
+                        : guidedMode
+                          ? show("steps")
+                          : openHandbook(pinned >= 0 ? pinned : undefined)
+                    }
+                  >
+                    <Compass size={20} />
+                    <span className="v-grow">
+                      {g.done ? (
+                        <b>
+                          {result.win
+                            ? "History restored"
+                            : "History unsettled"}{" "}
+                          · {result.points} points
+                        </b>
+                      ) : assist && step ? (
+                        <>
+                          <b>
+                            Step {moves.length + 1} · {step.title}
+                          </b>
+                          <small>
+                            {moves.length === 0
+                              ? goalText(m.id) +
+                                (g.guest >= 0
+                                  ? " " + names[g.guest] + " must join them."
+                                  : "")
+                              : step.why}
+                          </small>
+                        </>
+                      ) : (
+                        <>
+                          <b>
+                            {pinned >= 0
+                              ? "Pinned · " + plans[pinned].name
+                              : m.title + " · " + names[hero]}
+                          </b>
+                          <small>{goalText(m.id)} Tap to plan.</small>
+                        </>
+                      )}
+                    </span>
+                    <ChevronRight size={17} />
+                  </button>
+                )}
               </div>
-              {handArrow(1)}
+              <div className="v-right v-side">
+                <button className="v-kicker" onClick={() => show("goal")}>
+                  <Target size={17} />
+                  Your goal
+                  <ChevronRight size={15} />
+                </button>
+                {quest()}
+                <button className="v-btn" onClick={() => openHandbook()}>
+                  <BookOpen size={16} />
+                  Resident handbook
+                </button>
+                <button className="v-deck" onClick={() => show("deck")}>
+                  <i className={"v-draw-source v-era-" + now} />
+                  <span>
+                    <strong>{eras[now]} deck</strong>
+                    <small>{g.piles[now].length} cards · Draw pile</small>
+                  </span>
+                </button>
+              </div>
             </div>
-            <div className="v-commit">
-              <button
-                className="v-btn"
-                onClick={back}
-                disabled={!writing || !undo.length}
-              >
-                <Undo2 size={16} />
-                Undo
-              </button>
-              <button
-                className="v-btn v-bright"
-                aria-current={next?.op === "end" ? "step" : undefined}
-                onClick={() => (g.done ? show("end") : act({ op: "end" }))}
-                disabled={
-                  !!frame ||
-                  (!g.done && (!writing || !allowed({ op: "end" }) || !!excess))
-                }
-              >
-                {g.done
-                  ? "Results"
-                  : excess
-                    ? "Play or discard " + excess
-                    : "End turn"}
-                <ArrowRight size={17} />
-              </button>
+            <div className="v-bottom">
+              <div className="v-budget">
+                <button onClick={() => show("player")}>
+                  <Hourglass size={18} />
+                  Traveller
+                  <ChevronRight size={14} />
+                </button>
+                <div className="v-location">
+                  <Footprints size={16} />
+                  {rooms[here]}
+                </div>
+                <div
+                  className="v-actions"
+                  title="One action moves up to three spaces, places or collects one card."
+                >
+                  Actions {g.actions}/5
+                  <span className="v-pips">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <i key={i} className={g.actions >= i ? "v-on" : ""} />
+                    ))}
+                  </span>
+                </div>
+                <div
+                  className={excess ? "v-excess" : "v-count"}
+                  title="Keep up to seven at turn end"
+                >
+                  Hand {g.hand.length}/{handLimit}
+                </div>
+              </div>
+              <div className="v-hand">
+                <button
+                  className="v-draw-mobile"
+                  aria-label="Draw pile"
+                  onClick={() => show("deck")}
+                >
+                  <i className={"v-draw-source v-back v-era-" + now} />
+                  <small>{g.piles[now].length}</small>
+                </button>
+                {handArrow(-1)}
+                <div className="v-cards" data-size={g.hand.length} ref={hand}>
+                  {!g.hand.length && (
+                    <small>Empty hand · Draw three next turn</small>
+                  )}
+                  {g.hand.map((id) => (
+                    <button
+                      key={id}
+                      data-card={id}
+                      onClick={() => playCard(id)}
+                      className="v-card"
+                      style={tint(
+                        kind(id) === "Object"
+                          ? "#a35925"
+                          : kind(id) === "Resident"
+                            ? "#217c66"
+                            : "#71498c",
+                      )}
+                      aria-current={
+                        (next?.op === "play" ||
+                          next?.op === "discard" ||
+                          next?.op === "redraw") &&
+                        next.id === id
+                          ? "step"
+                          : undefined
+                      }
+                      title={info(id)}
+                    >
+                      <small className="v-rank">{kind(id)}</small>
+                      <span className="v-medallion">
+                        <SymbolCard id={id} size={30} />
+                      </span>
+                      <b>{label(id)}</b>
+                      <small>
+                        {source(id) >= 0
+                          ? eras[source(id)]
+                          : id.startsWith("lesson")
+                            ? "Published"
+                            : "Crafted"}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+                {handArrow(1)}
+              </div>
+              <div className="v-commit">
+                <button
+                  className="v-btn"
+                  aria-label="Undo"
+                  title="Undo last move"
+                  onClick={back}
+                  disabled={!writing || !undo.length}
+                >
+                  <Undo2 size={16} />
+                  Undo
+                </button>
+                {!guidedMode && (
+                  <button
+                    className="v-btn v-exchange"
+                    title="Once per turn, spend one action to trade up to three cards with the current deck."
+                    disabled={!canTrade}
+                    onClick={() => openTrade()}
+                  >
+                    {g.swapped ? "Exchanged" : "Exchange"}
+                  </button>
+                )}
+                <button
+                  className="v-btn v-bright"
+                  aria-current={next?.op === "end" ? "step" : undefined}
+                  onClick={() => (g.done ? show("end") : act({ op: "end" }))}
+                  disabled={
+                    !!frame ||
+                    (!g.done &&
+                      (!writing || !allowed({ op: "end" }) || !!excess))
+                  }
+                >
+                  {g.done
+                    ? "Results"
+                    : excess
+                      ? "Play or discard " + excess
+                      : "End turn"}
+                  <ArrowRight size={17} />
+                </button>
+              </div>
             </div>
           </div>
           <div className="v-tabs">
@@ -1217,22 +1386,13 @@ export function Manor({ practice }: { practice: number }) {
                 <button className="v-btn" onClick={() => (location.hash = "")}>
                   Return to my game
                 </button>
-              ) : matched && !g.done ? (
-                <button
-                  className="v-btn v-bright"
-                  onClick={() => {
-                    help(!assist);
-                    close();
-                  }}
-                >
-                  {assist ? "Hide highlights" : "Highlight next move"}
-                </button>
               ) : (
-                <p>
-                  {g.done
-                    ? "Review the suggested route."
-                    : "Your moves differ from this route. Undo this turn or replay the deal to follow the exact steps."}
-                </p>
+                <button
+                  className="v-btn"
+                  onClick={() => guide(guides.findIndex((x) => x.id === m.id))}
+                >
+                  Practice this goal in a separate game
+                </button>
               )}
               {script.map((s, i) => (
                 <div
@@ -1258,6 +1418,9 @@ export function Manor({ practice }: { practice: number }) {
               select={save ? openHandbook : undefined}
             />
           )}
+          {panel === "exchange" && (
+            <Exchange g={g} first={card || undefined} commit={act} />
+          )}
           {panel === "deck" && (
             <>
               {eraButtons()}
@@ -1268,27 +1431,19 @@ export function Manor({ practice }: { practice: number }) {
                     {eras[now]} · {g.piles[now].length} left
                   </h2>
                   <p>
-                    Start with three, then draw two each turn. {g.drawn} drawn
-                    this turn.
+                    Three random cards each turn. {g.drawn} drawn this turn.
                   </p>
                 </div>
               </div>
               <p>
-                Keep cards to take them through time. Exchange once before
-                playing or collecting. Unclaimed cards return to their native
-                piles.
+                Exchange up to three cards once per turn for one action. Keep up
+                to seven when you end.
               </p>
-              {writing &&
-                g.hand.map((id) => (
-                  <button
-                    key={id}
-                    className="v-btn"
-                    disabled={!!issue(g, { op: "redraw", id }) || guidedMode}
-                    onClick={() => act({ op: "redraw", id })}
-                  >
-                    Exchange {label(id)}
-                  </button>
-                ))}
+              {canTrade && (
+                <button className="v-btn" onClick={() => openTrade()}>
+                  Exchange cards
+                </button>
+              )}
               <button
                 className="v-btn"
                 onClick={() => {
@@ -1296,7 +1451,7 @@ export function Manor({ practice }: { practice: number }) {
                   show("cards");
                 }}
               >
-                Card library · 180 cards
+                Card library · {54 + plans.length + goals.length} cards
               </button>
               <details>
                 <summary>In this draw pile</summary>
@@ -1334,10 +1489,10 @@ export function Manor({ practice }: { practice: number }) {
                 </span>
               </div>
               <p>
-                {g.doors} doors · {g.plays} plays · {g.hand.length}/{handLimit}{" "}
-                cards at turn end. Discard for free.
+                {g.actions}/5 actions · {g.hand.length}/{handLimit} cards at
+                turn end. Discard for free.
               </p>
-              <b>Abilities · {self.abilities.length}/2</b>
+              <b>Active abilities · {self.abilities.length}</b>
               {self.abilities.map((id) => (
                 <p key={id}>
                   {label(id)} · {info(id)}
@@ -1400,14 +1555,14 @@ export function Manor({ practice }: { practice: number }) {
                 </h2>
               </div>
               <p>
-                Base {percent(affinity[room][who])} ·{" "}
+                Base {threshold(affinity[room][who])} ·{" "}
                 {homes[who] === room
                   ? "Favourite room"
                   : affinity[room][who] + "+ required"}
               </p>
               {["claim", "study"].map((k) => (
                 <b key={k}>
-                  {k} · {percent(odds(g, who, room, k, now))}
+                  {k} · {threshold(odds(g, who, room, k, now))}
                 </b>
               ))}
               {g.effects
@@ -1455,7 +1610,37 @@ export function Manor({ practice }: { practice: number }) {
                   </small>
                 </div>
               </div>
-              <p>{intention(g, who, now)}</p>
+              <div className="v-theme" style={tint(colors[who])}>
+                <b>
+                  {names[who]} · {rooms[homes[who]]}
+                </b>
+                <p>{intention(g, who, now)}</p>
+                <small>
+                  Innate ·{" "}
+                  {innate[who]
+                    .map((v, i) => (v ? skills[i] + " " + roman[v] : ""))
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+                <b>Only {names[who]} can craft</b>
+                {plans.map(
+                  (p, i) =>
+                    p.maker === who && (
+                      <button
+                        key={p.id}
+                        className="v-choice"
+                        onClick={() => openHandbook(i)}
+                      >
+                        <SymbolCard id={p.id} />
+                        <span className="v-grow">
+                          {p.name}
+                          <Recipe g={g} pi={i} w={who} e={now} />
+                        </span>
+                        <ChevronRight size={15} />
+                      </button>
+                    ),
+                )}
+              </div>
               {destination !== undefined && (
                 <small>
                   {travel
@@ -1466,14 +1651,23 @@ export function Manor({ practice }: { practice: number }) {
                       " to reach the " +
                       rooms[destination] +
                       ". Earlier movement can change this."
-                    : "At the destination. An earlier decade can still change this."}
+                    : "At the destination. Check again after the next resident phase."}
                 </small>
               )}
               <div className="v-grid">
                 {skills.map((s, i) => (
-                  <span key={s}>
-                    {s} <Pips n={level(g, who, i, now)} />
-                  </span>
+                  <button
+                    key={s}
+                    onClick={() =>
+                      openEntry(
+                        "lesson" + i + Math.min(3, level(g, who, i, now) + 1),
+                        who,
+                      )
+                    }
+                    title={"See how to learn " + s}
+                  >
+                    {s} <Pips n={level(g, who, i, now)} /> ›
+                  </button>
                 ))}
               </div>
               <b>Inventory · {stats.length}/5 including worn</b>
@@ -1494,7 +1688,7 @@ export function Manor({ practice }: { practice: number }) {
                 .map((x) => (
                   <p key={x.id}>
                     {label(x.id)} · {rooms[x.room]} · {info(x.id)}{" "}
-                    {x.until === 9 ? "Through final Future" : "This phase"}
+                    {x.until === 9 ? "Until rewind" : "This phase"}
                   </p>
                 ))}
               <b>
@@ -1558,9 +1752,14 @@ export function Manor({ practice }: { practice: number }) {
               {writing && here !== room && (
                 <>
                   {call(walk, "Walk to " + rooms[room])}
+                  <b>
+                    {walkCost(g, room)} action
+                    {walkCost(g, room) === 1 ? "" : "s"} · {steps(g, room)}{" "}
+                    spaces
+                  </b>
                   <small>
                     {issue(g, walk) ||
-                      [here, ...path(here, room)]
+                      [here, ...routeBetween(g, here, room)]
                         .map((r) => rooms[r])
                         .join(" → ")}
                   </small>
@@ -1568,7 +1767,7 @@ export function Manor({ practice }: { practice: number }) {
               )}
               <b>Here now · {occupants(room)}</b>
               <button className="v-btn" onClick={() => show("order")}>
-                Room {ordered.indexOf(room) + 1} of 12 · Claim order{" "}
+                Room {ordered.indexOf(room) + 1} of 16 · Claim order{" "}
                 {report && " · Rolled " + report.rolls[room]}
               </button>
               <div className="v-room-objects v-stack">
@@ -1594,12 +1793,21 @@ export function Manor({ practice }: { practice: number }) {
                   </div>
                 ))}
               </div>
+              {portable(g, room, now).map((x) => (
+                <div className="v-stack" key={x.id}>
+                  <b>
+                    {names[x.who]} carries {label(x.id)}
+                  </b>
+                  {writing &&
+                    here === room &&
+                    call({ op: "take", id: x.id }, "Collect " + label(x.id))}
+                </div>
+              ))}
               {writing && here === room && (
                 <>
                   <p>
-                    {occupied(g)
-                      ? "You have played here. Walk to another room for a fresh placement."
-                      : "Tap a card in your hand to leave it here."}
+                    Tap a card in your hand to leave it here. Each pickup or
+                    placement uses one action.
                   </p>
                   {g.lessons
                     .filter((l) => l.room === room && l.era === now)
@@ -1636,7 +1844,7 @@ export function Manor({ practice }: { practice: number }) {
                       {names[w]} {places[w] === room ? "· here" : ""}
                     </span>
                     {hasSpace(g, w)
-                      ? percent(odds(g, w, room, "claim", now))
+                      ? threshold(odds(g, w, room, "claim", now))
                       : "Full"}
                   </button>
                 ))}
@@ -1685,57 +1893,116 @@ export function Manor({ practice }: { practice: number }) {
           )}
           {panel === "handbook" && (
             <>
+              <div className="v-row">
+                <button className="v-btn" onClick={() => openHandbook()}>
+                  Your goal
+                </button>
+                {pinned >= 0 && (
+                  <button
+                    className="v-btn"
+                    onClick={() => openHandbook(pinned)}
+                  >
+                    Pinned · {plans[pinned].name}
+                  </button>
+                )}
+              </div>
               <select
                 aria-label="Browse recipes"
-                value={pi}
-                onChange={(ev) => pick(+ev.target.value)}
+                value={entry}
+                onChange={(ev) => openEntry(ev.target.value)}
               >
-                {plans.map((p, i) => (
-                  <option key={i} value={i}>
-                    {p.name}
-                    {p === m.plan ? " · Your goal" : ""}
-                  </option>
+                {handbookGroups.map((group) => (
+                  <optgroup key={group.title} label={group.title}>
+                    {group.entries.map((id) => {
+                      const w = planFor(id)?.maker;
+                      return (
+                        <option key={id} value={id}>
+                          {entryName(id)}
+                          {w != null
+                            ? " · " + names[w]
+                            : id.startsWith("lesson")
+                              ? id[7] === "1"
+                                ? " · Past deck"
+                                : " · Craft only"
+                              : ""}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
                 ))}
               </select>
-              <div className="v-hero">
-                <SymbolCard id={current.id} size={42} />
-                <div>
-                  <h2>{current.name}</h2>
-                  <small>
-                    {current.destination !== null
-                      ? "When made, appears in the " +
-                        rooms[current.destination] +
-                        " for the next turn"
-                      : current.wear
-                        ? "Worn by the maker"
-                        : "Kept in the maker’s inventory"}
-                  </small>
-                </div>
-              </div>
-              <b>
-                Check supplies · {names[who]} · {eras[now]}
-              </b>
-              {residents()}
-              <Recipe pi={pi} g={g} w={who} e={now} />
-              <p>
-                {ready.includes(pi)
-                  ? "Requirements met."
-                  : "Missing the unchecked requirements."}{" "}
-                Residents work independently after losses. They write first,
-                then try the first complete recipe in book order, or repair an
-                imperfect item. One creation per resident each turn.
-              </p>
-              <small>
-                1 retry · 2–3 imperfect · 4–5 standard · 6 perfect. Keep the
-                tool, use the material. Repairs only need the tool and skill.
-              </small>
-              <b>Writing a manual</b>
-              <p>
-                Writing kit or Research notebook + a skill at I or II. The
-                author writes the next level of their strongest eligible skill
-                and leaves the manual in their favourite room. Walk there to
-                collect it before the next claims.
-              </p>
+              <details className="v-skills-index">
+                <summary>All skills · Levels I, II and III</summary>
+                <small>
+                  Every resident can learn every skill. Only level I primers are
+                  drawn. Each higher book takes the previous skill level and a
+                  Writing kit.
+                </small>
+                {skills.map((skill, s) => (
+                  <div className="v-levels" key={s}>
+                    <b>{skill}</b>
+                    {[1, 2, 3].map((n) => (
+                      <button
+                        key={n}
+                        aria-label={skill + " " + roman[n]}
+                        aria-pressed={entry === "lesson" + s + n}
+                        onClick={() => openEntry("lesson" + s + n)}
+                      >
+                        {roman[n]}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </details>
+              <Tree
+                key={entry}
+                id={entry}
+                preview={
+                  current?.maker == null && kind(entry) === "Object" ? (
+                    <>
+                      <small>
+                        Any resident can learn any skill. Preview their
+                        progress.
+                      </small>
+                      {residents()}
+                    </>
+                  ) : null
+                }
+                freePlay={writing && !guidedMode}
+                g={g}
+                e={now}
+                who={who}
+                go={(id) =>
+                  openEntry(
+                    id,
+                    entry.startsWith("lesson") && id.startsWith("lesson")
+                      ? who
+                      : undefined,
+                  )
+                }
+                pinned={pinned}
+                pin={(i) => {
+                  const value = i === pinned ? -1 : i;
+                  pinRecipe(value);
+                  try {
+                    localStorage.setItem(
+                      practiceKey(practice) + "-pin",
+                      String(value),
+                    );
+                  } catch {
+                    warn(true);
+                  }
+                }}
+              />
+              <button
+                className="v-btn"
+                onClick={() => {
+                  read("");
+                  show("cards");
+                }}
+              >
+                Browse all cards
+              </button>
             </>
           )}
           {panel === "play" && (
@@ -1750,25 +2017,16 @@ export function Manor({ practice }: { practice: number }) {
                   <small>{info(card)}</small>
                 </span>
               </div>
-              {kind(card) !== "Object" &&
-                !abilities.includes(key) &&
-                ![
-                  "hour",
-                  "quick",
-                  "passage",
-                  "foresight",
-                  "resource",
-                  "unlock",
-                ].includes(key) && (
-                  <>
-                    <small>Influence a resident · {rooms[here]}</small>
-                    {residents((w) => {
-                      select(w);
+              {kind(card) !== "Object" && !abilities.includes(key) && (
+                <>
+                  <small>Influence a resident · {rooms[here]}</small>
+                  {residents((w) => {
+                    select(w);
 
-                      option(targets(g, key, w)[0] ?? "");
-                    })}
-                  </>
-                )}
+                    option(targets(g, key, w)[0] ?? "");
+                  })}
+                </>
+              )}
 
               {choices.length > 0 && (
                 <select
@@ -1817,8 +2075,8 @@ export function Manor({ practice }: { practice: number }) {
                       " successful move" +
                       (movesToHere === 1 ? "." : "s.")}{" "}
                   Applies in the {eras[active]}
-                  {active < 2 ? " and later decades" : ""}. An earlier visit can
-                  change where the guest starts.
+                  {active < 2 ? " and later decades" : ""}. The next reset
+                  clears this invitation.
                 </small>
               )}
               {key === "sure" && (
@@ -1829,33 +2087,14 @@ export function Manor({ practice }: { practice: number }) {
               )}
               {kind(card) === "Resident" && (
                 <p>
-                  {names[who]} · {rooms[here]} ·{" "}
-                  {["spark", "sure", "chance", "fright"].includes(key)
-                    ? "This phase"
-                    : "Applies forward through the final Future"}
+                  {names[who]} · {rooms[here]} · Until the end of this cycle
                 </p>
               )}
-              {key === "resource" && (
-                <small>
-                  Also return{" "}
-                  {label(g.hand.filter((i) => i !== card).at(-1) ?? "")}.
-                </small>
-              )}
               {abilities.includes(key) && (
-                <small>
-                  Lasts until the next jump back. Replaces your oldest ability
-                  if full.
-                </small>
+                <small>Lasts until the next jump back.</small>
               )}
               {kind(card) === "Resident" &&
-                [
-                  "note",
-                  "music",
-                  "curious",
-                  "family",
-                  "drawer",
-                  "lamp",
-                ].includes(key) &&
+                ["note", "music", "curious", "drawer", "lamp"].includes(key) &&
                 (() => {
                   const type = key === "lamp" ? "study" : "claim",
                     preview = structuredClone(g);
@@ -1863,8 +2102,8 @@ export function Manor({ practice }: { practice: number }) {
                   return (
                     <b>
                       {type === "study" ? "Learning" : "Claim"} chance ·{" "}
-                      {percent(odds(g, who, here, type))} →{" "}
-                      {percent(odds(preview, who, here, type))}
+                      {threshold(odds(g, who, here, type))} →{" "}
+                      {threshold(odds(preview, who, here, type))}
                     </b>
                   );
                 })()}
@@ -1874,15 +2113,21 @@ export function Manor({ practice }: { practice: number }) {
               <small>
                 Discarding is free. Keep up to seven when you end your turn.
               </small>
-              {!guidedMode && (
-                <button
-                  className="v-btn"
-                  disabled={!writing || !!issue(g, { op: "redraw", id: card })}
-                  onClick={() => act({ op: "redraw", id: card })}
-                >
-                  Exchange with {eras[active]} deck
+              {canTrade && (
+                <button className="v-btn" onClick={() => openTrade(card)}>
+                  Exchange up to 3 cards · 1 action
                 </button>
               )}
+              {next?.op === "redraw" &&
+                next.id === card &&
+                call(
+                  next,
+                  "Exchange for " + label(next.extra!) + " · 1 action",
+                )}
+              <button className="v-btn" onClick={() => openEntry(key)}>
+                <BookOpen size={16} />
+                Sources and uses · {label(card)}
+              </button>
             </>
           )}
           {panel === "history" && (
@@ -1925,7 +2170,7 @@ export function Manor({ practice }: { practice: number }) {
           {panel === "summary" && last >= 0 && (
             <>
               <strong>
-                Turn {last + 1} · {eras[last % 3]}
+                Turn {last + 1} · {eras[last % 3]} · Ten years passed
               </strong>
               {rollList(g.history[last])}
               {g.history[last].frames
@@ -1953,7 +2198,7 @@ export function Manor({ practice }: { practice: number }) {
               )}
               {last % 3 === 2 && last === g.turn - 2 && (
                 <p>
-                  Carried back ·{" "}
+                  Mansion reset · Only your hand travelled back ·{" "}
                   {g.hand
                     .slice(0, g.hand.length - g.drawn)
                     .map(label)
@@ -1982,7 +2227,7 @@ export function Manor({ practice }: { practice: number }) {
               </h2>
               <p>
                 {result.win
-                  ? epilogues[plans.indexOf(m.plan)]
+                  ? m.ending
                   : !result.item
                     ? lastCraft?.object &&
                       base(lastCraft.object) === m.product &&
@@ -2028,7 +2273,7 @@ export function Manor({ practice }: { practice: number }) {
                   }
                 </span>
               ))}
-              <span>+{g.unused} · Unused placements</span>
+              <span>+{g.unused} · Unused actions</span>
               {bonusHelp}
               <small>
                 Good Fortune guarantees ordinary room checks for a phase. Using

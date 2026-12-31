@@ -1382,6 +1382,7 @@ function App({ practice }: { practice: number }) {
     </>
   );
 }
+import { guides as decadeGuides } from "./manor/catalog";
 import { Manor } from "./manor/Manor";
 import "./manor/manor.css";
 const root = createRoot(document.getElementById("root")!);
@@ -1391,7 +1392,12 @@ function renderGame() {
     new URLSearchParams(location.search).has("classic") ? (
       <App key={practice} practice={practice} />
     ) : (
-      <Manor key={practice} practice={practice} />
+      <Manor
+        key={location.hash}
+        practice={decadeGuides.findIndex(
+          (d) => location.hash === "#walkthrough/" + d.slug,
+        )}
+      />
     ),
   );
 }

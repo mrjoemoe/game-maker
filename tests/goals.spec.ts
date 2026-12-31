@@ -1,17 +1,17 @@
 import { test, expect, Page } from "@playwright/test";
 import { pathToFileURL } from "node:url";
-import { guides } from "../src/manor/catalog";
+import { guides, innate } from "../src/manor/catalog";
 test("offers three goals and a complete card collection", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".v-offer")).toHaveCount(3, { timeout: 1600 });
   await page.getByRole("button", { name: "Card library" }).first().click();
-  await expect(page.locator(".v-catalogue button")).toHaveCount(180);
+  await expect(page.locator(".v-catalogue button")).toHaveCount(102);
   await page.keyboard.press("Escape");
   await page.locator(".v-offer").first().click();
-  await expect(page.locator(".v-room")).toHaveCount(12);
+  await expect(page.locator(".v-room")).toHaveCount(16);
   await expect(page.locator(".v-card")).toHaveCount(3);
   await page.getByText("Shared mat", { exact: true }).click();
-  await expect(page.locator("dialog td")).toHaveCount(72);
+  await expect(page.locator("dialog td")).toHaveCount(96);
 });
 async function followGuide(page: Page) {
   let rounds = 0;
@@ -95,40 +95,39 @@ test("landscape keeps the current instruction and next action in view", async ({
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/#walkthrough/bell");
   const instruction = page.locator(".v-guide");
-  await expect(instruction).toContainText("Clara", { timeout: 1300 });
+  await expect(instruction).toContainText("Edmund", { timeout: 1300 });
   const box = await instruction.boundingBox();
   expect(box!.y + box!.height).toBeLessThanOrEqual(390);
 });
-test("ordinary game can win from hints with a saved undo and a faithful replay", async ({
+test("reception walkthrough wins with a saved undo and a faithful replay", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.locator(".v-offer").first().click();
-  await page.locator(".v-guide").click();
-  await page.getByRole("button", { name: "Highlight next move" }).click();
+  await page.goto("/#walkthrough/royal");
   const r = page.locator("[aria-current=step]:visible");
   await r.click();
   await page.locator("dialog [aria-current=step]").click();
   await page.reload();
   await page.getByRole("button", { name: "Undo" }).click();
-  await page.locator(".v-guide").click();
-  const highlight = page.getByRole("button", { name: "Highlight next move" });
-  if (await highlight.count()) await highlight.click();
-  else await page.keyboard.press("Escape");
   await followGuide(page);
   await page.getByRole("button", { name: "Review history" }).click();
   await page.getByRole("button", { name: "Replay turn" }).last().click();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
-  await expect(page.locator(".v-list .v-on")).toHaveCount(0);
+  await expect(page.locator(".v-list .v-on")).toHaveCount(
+    innate.reduce((n, skills, i) => n + skills[i], 0),
+  );
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Results", exact: true }).click();
   await expect(page.locator("dialog")).toContainText("History restored");
 });
-test("room contents, open placement, independent recipes and all twelve dice are visible", async ({
+test("room contents, open placement, independent recipes and all sixteen dice are visible", async ({
   page,
 }) => {
-  await page.goto("/#walkthrough/dress");
+  await page.addInitScript(() => {
+    Math.random = () => 0.000416;
+  });
+  await page.goto("/");
+  await page.locator(".v-offer").first().click();
   const tile = (n: number) => page.locator('[data-room="' + n + '"]');
   await tile(4).hover();
   await expect(tile(4).getByRole("tooltip")).toContainText("Alice", {
@@ -142,17 +141,17 @@ test("room contents, open placement, independent recipes and all twelve dice are
   await expect(page.locator("dialog")).not.toContainText("Assign");
   await page.keyboard.press("Escape");
   await tile(4).click();
-  await page.locator("dialog [aria-current=step]").click();
-  await page.locator(".v-card").first().click();
+  await page.getByText("Walk to Library", { exact: true }).click();
+  await page.locator(".v-card").filter({ hasText: "Lace" }).click();
   await expect(page.locator("dialog .v-select")).toHaveCount(0);
   await expect(page.locator("dialog")).toContainText("First claim");
-  await page.locator("dialog [aria-current=step]").click();
+  await page.getByRole("button", { name: "Play in Library" }).click();
   await tile(4).click();
-  await expect(page.locator(".v-room-objects")).toContainText("Weaving primer");
+  await expect(page.locator(".v-room-objects")).toContainText("Lace");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "End turn", exact: true }).click();
   await page.getByRole("button", { name: "Pause" }).click();
-  await expect(page.locator("[data-roll]")).toHaveCount(12);
+  await expect(page.locator("[data-roll]")).toHaveCount(16);
   const before = await page.locator("[data-roll]").allTextContents();
   await page.getByRole("button", { name: "Step", exact: true }).click();
   expect(await page.locator("[data-roll]").allTextContents()).toEqual(before);
@@ -165,7 +164,7 @@ test("a full hand draws past seven then needs free discards before ending", asyn
   await page.goto("/");
   await page.locator(".v-offer").first().click();
   const end = page.locator(".v-commit .v-bright");
-  for (const count of [5, 7, 9]) {
+  for (const count of [6, 9]) {
     await end.click();
     await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: /Continue/ }).click();
@@ -179,11 +178,11 @@ test("a full hand draws past seven then needs free discards before ending", asyn
       .click();
   }
   await expect(end).toBeEnabled();
-  await expect(page.locator(".v-budget .v-on")).toHaveCount(6);
+  await expect(page.locator(".v-actions .v-on")).toHaveCount(5);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(end).toBeDisabled();
 });
-test("all six names fit on tablet and a long hand has visible navigation", async ({
+test("all six names fit on tablet and a large hand displays portrait cards in four columns", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
@@ -196,15 +195,93 @@ test("all six names fit on tablet and a long hand has visible navigation", async
     );
   expect(height).toBeLessThan(26);
   const end = page.locator(".v-commit .v-bright");
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     await end.click();
     await page.getByRole("button", { name: "Skip", exact: true }).click();
     await page.getByRole("button", { name: /Continue/ }).click();
   }
   const box = (await end.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(768);
-  await page
-    .getByRole("button", { name: "Earlier cards" })
-    .click({ timeout: 1800 });
-  await expect(page.locator(".v-card").first()).toBeInViewport({ ratio: 0.9 });
+
+  const grid = await page
+    .locator(".v-cards")
+    .evaluate(
+      (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+    );
+  expect(grid).toBe(4);
+  const card = (await page.locator(".v-card").first().boundingBox())!;
+  expect(card.height).toBeGreaterThan(card.width);
+  await page.locator(".v-card").last().click();
+  await expect(page.locator("dialog")).toContainText("Discard card");
+});
+test("handbook connects all eighteen levels, supplies and nested recipes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto("/#walkthrough/library");
+  await page.getByRole("button", { name: "Handbook", exact: true }).click();
+  const browse = page.getByLabel("Browse recipes");
+  const tree = page.locator(".v-tree");
+  await page.locator(".v-skills-index summary").click();
+  await expect(page.locator(".v-skills-index button")).toHaveCount(18);
+  await page.getByRole("button", { name: "Carpentry I", exact: true }).click();
+  await expect(tree).toContainText("Carpentry primer");
+  await expect(tree).toContainText("Past deck");
+  await tree.getByText("II · Craft", { exact: true }).click();
+  await expect(tree.locator(".v-book-source").first()).toContainText(
+    "Carpentry I + Writing kit",
+  );
+  await tree.getByText("III · Craft", { exact: true }).click();
+  await expect(tree.locator(".v-book-source").first()).toContainText(
+    "Carpentry II + Writing kit",
+  );
+  await tree.getByRole("button", { name: /^Carpentry II / }).click();
+  await expect(
+    tree.getByRole("button", { name: /^Writing kit/ }).first(),
+  ).toContainText("Present deck");
+  await tree.getByRole("button", { name: /^Carpentry I / }).click();
+  await expect(tree).toContainText("Past deck · Carpentry primer");
+  await browse.selectOption("seal");
+  await tree.getByRole("button", { name: /^Royal paper/ }).click();
+  await expect(tree.getByRole("button", { name: /^Fine paper/ })).toContainText(
+    "Past deck",
+  );
+  await expect(tree.getByRole("button", { name: /^Reed/ })).toContainText(
+    "Present deck",
+  );
+  await browse.selectOption("cabinet");
+  await tree.getByText("Expand all").click();
+  await expect(tree).toContainText("Copper wire");
+  expect(
+    await page
+      .locator("dialog")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+});
+
+test("exchanges three cards from the active deck then restores the hand and actions on Undo", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto("/");
+  await page.locator(".v-offer").first().click();
+  const cards = () =>
+    page
+      .locator(".v-card")
+      .evaluateAll((els) => els.map((el) => el.getAttribute("data-card")));
+  const before = await cards();
+  await page.locator(".v-card").first().click();
+  await page.getByText(/Exchange up to 3 cards/).click();
+  for (let i = 1; i <= 3; i++) {
+    if (i > 1) await page.getByRole("button", { name: /Add another/ }).click();
+    await page.getByLabel("Replacement card " + i).selectOption({ index: 1 });
+  }
+  await page.getByRole("button", { name: /Exchange 3 cards/ }).click();
+  expect((await cards()).every((x) => !before.includes(x))).toBe(true);
+  await expect(page.locator(".v-actions")).toContainText("4/5");
+  await expect(page.locator(".v-exchange")).toBeDisabled();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  expect(await cards()).toEqual(before);
+  await expect(page.locator(".v-actions")).toContainText("5/5");
+  await expect(page.locator(".v-exchange")).toBeEnabled();
 });

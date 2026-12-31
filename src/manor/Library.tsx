@@ -1,72 +1,30 @@
+import { Tree, location } from "./Handbook";
 import { useState } from "react";
-import { Search, ChevronRight, Check, Target } from "lucide-react";
-import { homes, names, rooms, eras, roman } from "../content";
+import { Check, Search } from "lucide-react";
+import { names, homes, eras, rooms, roman } from "./house";
 import {
-  base,
-  label,
-  info,
-  skillCards,
-  kind,
-  decks,
   plans,
   goals,
+  base,
+  colors,
+  kind,
+  label,
+  info,
+  decks,
   skills,
   goalText,
-  colors,
+  planFor,
 } from "./catalog";
-import { era, goal, needs, odds, percent, type Game } from "./rules";
+import {
+  era,
+  items,
+  level,
+  odds,
+  threshold,
+  hasSpace,
+  type Game,
+} from "./rules";
 import { SymbolCard, tint } from "./Art";
-const collection = [
-  ...decks.flatMap((deck, e) =>
-    deck.map((k) => ({
-      name: label(k),
-      id: k,
-      type: kind(k),
-      text: info(k),
-      era: eras[e],
-      pi: plans.findIndex((p) => p.id === base(k)),
-      w: -1,
-    })),
-  ),
-  ...plans.map((p, i) => ({
-    name: p.name,
-    id: p.id,
-    type: "Recipe",
-    text:
-      skills[p.skill] +
-      " " +
-      roman[p.level] +
-      " · " +
-      label(p.material) +
-      " + " +
-      label(p.tool),
-    era: "",
-    pi: i,
-    w: p.skill,
-  })),
-  ...skillCards.map((c) => ({
-    name: c.name,
-    id: "lesson" + c.skill + c.level,
-    type: "Skill",
-    text:
-      "Earned on the resident mat. " +
-      (c.level === 1
-        ? "Start with a primer."
-        : "Read a manual after learning level " + roman[c.level - 1] + "."),
-    era: "",
-    pi: -1,
-    w: c.skill,
-  })),
-  ...goals.map((g) => ({
-    name: g.title,
-    id: g.product,
-    type: "Goal",
-    text: goalText(g.id) + " " + g.story,
-    era: "Future",
-    pi: plans.indexOf(g.plan),
-    w: g.who,
-  })),
-];
 export function Recipe({
   pi,
   g,
@@ -79,202 +37,163 @@ export function Recipe({
   e?: number;
 }) {
   const p = plans[pi],
-    reader = w ?? p.skill;
-  const n = g ? needs(g, pi, reader, e) : null;
+    owner = w ?? p.maker ?? 0;
+  const rows: [string, boolean][] = [
+    ...p.skills.map(([s, n]): [string, boolean] => [
+      skills[s] + " " + roman[n],
+      !!g && level(g, owner, s, e) >= n,
+    ]),
+    ...[...p.ingredients, ...p.tools].map((k): [string, boolean] => [
+      label(k),
+      !!g && items(g, owner, e).some((x) => base(x.id) === k),
+    ]),
+  ];
   return (
     <div className="v-recipe">
-      {[
-        [skills[p.skill] + " " + roman[p.level], n?.learned],
-        [label(p.material), !!n?.material],
-        [label(p.tool), !!n?.tool],
-      ].map(([name, met], i) => (
-        <span key={i} className={met ? "v-yes" : ""}>
+      {rows.map(([n, met]) => (
+        <span key={n} className={met ? "v-yes" : ""}>
           {met ? <Check size={14} /> : <i />}
-          {name}
+          {n}
         </span>
       ))}
-      {g?.table
-        .filter(
-          (x) =>
-            x.era <= (e ?? era(g)) &&
-            [p.material, p.tool].some((k) => k === base(x.id)),
-        )
-        .map((x) => (
-          <span key={x.id}>
-            {label(x.id)} awaiting {rooms[x.room]} roll ·{" "}
-            {percent(odds(g, reader, x.room))}
-          </span>
-        ))}
     </div>
   );
 }
+const cards = [
+  ...decks.flatMap((d, e) =>
+    d.map((id) => ({
+      id,
+      name: label(id),
+      type: kind(id),
+      era: eras[e],
+      text: info(id),
+      plan: planFor(id),
+    })),
+  ),
+  ...plans.map((p) => ({
+    id: p.id,
+    name: p.name,
+    type: p.maker === null ? "Shared" : "Exclusive",
+    era: "",
+    text: info(p.id),
+    plan: p,
+  })),
+  ...goals.map((m) => ({
+    id: m.product,
+    name: m.title,
+    type: "Goal",
+    era: "",
+    text: goalText(m.id),
+    plan: m.plan,
+  })),
+];
 export function Library({
   g,
-  initial = "",
   select,
+  initial = "",
 }: {
   g?: Game;
   initial?: string;
-  select?: (pi: number) => void;
+  select?: (i: number) => void;
 }) {
-  const [filter, set] = useState(initial),
-    [q, search] = useState(""),
-    [focus, see] = useState(-1),
-    [relevant, relate] = useState(false);
-  const [year, changeYear] = useState(""),
-    [who, changeWho] = useState("");
-  const match = g ? goal(g) : undefined;
-  const list = collection
-    .map((c, index) => ({ ...c, index }))
-    .filter((c) => {
-      const p = plans[c.pi];
-      const useful =
-        match &&
-        (c.pi === plans.indexOf(match.plan) ||
-          [
-            match.plan.material,
-            match.plan.tool,
-            "invite",
-            "kit",
-            "ribbon",
-          ].includes(base(c.id)) ||
-          c.id.startsWith("lesson" + match.who));
-      return (
-        (!relevant || useful) &&
-        (!filter || filter === c.type) &&
-        (!year || c.era === year) &&
-        (!who || names[c.w] === who || c.text.includes(who)) &&
-        [c.text, c.name, c.era, c.type, skills[p?.skill], names[c.w]]
-          .join(" ")
-          .toLowerCase()
-          .includes(q.toLowerCase())
-      );
-    });
-  const detail = collection[focus];
+  const [q, search] = useState(""),
+    [type, filter] = useState(initial),
+    [year, when] = useState(""),
+    [focus, see] = useState(-1);
+  const detail = cards[focus];
   if (detail)
     return (
-      <div className="v-stack">
+      <>
         <button className="v-btn" onClick={() => see(-1)}>
           ← All cards
         </button>
-        <div className="v-hero">
-          <SymbolCard id={detail.id} size={44} />
-          <span>
-            <small>
-              {detail.era} {detail.type}
-            </small>
-            <h2>{detail.name}</h2>
-          </span>
-        </div>
+        <h2>{detail.name}</h2>
         <p>{detail.text}</p>
-        {detail.type === "Object" && (
-          <p>
-            {detail.pi >= 0 ? "Draw or craft" : "Draw from " + detail.era} ·{" "}
-            {g
-              ? g.hand.includes(detail.id)
-                ? "In hand"
-                : g.piles.flat().includes(detail.id)
-                  ? "In draw pile"
-                  : "In play"
-              : "Available in the deck"}
-          </p>
+        {detail.era && (
+          <small>
+            {detail.era} · {location(g, base(detail.id), g ? era(g) : 0)}
+          </small>
         )}
-        {detail.pi >= 0 && (
+        {detail.plan && (
           <>
-            <b>
-              {plans[detail.pi].name} ·{" "}
-              {decks.flat().some((i) => base(i) === plans[detail.pi].id)
-                ? "Draw or craft"
-                : "Craft only"}
-            </b>
-            <Recipe pi={detail.pi} g={g} />
+            <Tree key={detail.plan.id} id={detail.plan.id} g={g} />
             {select && (
               <button
-                className="v-btn v-bright"
-                onClick={() => select(detail.pi)}
+                className="v-btn"
+                onClick={() => select(plans.indexOf(detail.plan!))}
               >
-                View recipe
+                Open handbook
               </button>
             )}
           </>
         )}
-        {detail.type === "Object" &&
-          plans.map(
-            (p, i) =>
-              [p.material, p.tool].some((k) => k === base(detail.id)) && (
-                <button
-                  className="v-btn"
-                  key={p.id}
-                  onClick={() => see(90 + i)}
-                >
-                  Makes {p.name}
-                  <ChevronRight size={16} />
-                </button>
-              ),
-          )}
-      </div>
+        {plans.map(
+          (p, i) =>
+            [...p.ingredients, ...p.tools].includes(base(detail.id)) && (
+              <button
+                className="v-btn"
+                key={i}
+                onClick={() =>
+                  see(cards.findIndex((x) => x.plan === p && x.era === ""))
+                }
+              >
+                Makes {p.name}
+              </button>
+            ),
+        )}
+      </>
     );
+  const list = cards.filter(
+    (c) =>
+      (!type || c.type === type) &&
+      (!year || year === c.era) &&
+      [c.name, c.text, ...(c.plan?.skills.map(([s]) => skills[s]) ?? [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.toLowerCase()),
+  );
   return (
-    <div className="v-stack">
+    <>
       <div className="v-row">
         <Search size={18} />
         <input
           type="search"
-          placeholder="Try silk, Clocktower or Botany"
+          placeholder="Search objects, skills or makers"
           value={q}
           onChange={(e) => search(e.target.value)}
         />
       </div>
-      <div className="v-row v-wrap">
+      <div className="v-row">
         <select
           aria-label="Card type"
-          value={filter}
-          onChange={(e) => set(e.target.value)}
+          value={type}
+          onChange={(e) => filter(e.target.value)}
         >
           <option value="">All types</option>
-          {["Object", "Player", "Resident", "Recipe", "Skill", "Goal"].map(
-            (v) => (
-              <option key={v}>{v}</option>
+          {["Object", "Player", "Resident", "Shared", "Exclusive", "Goal"].map(
+            (k) => (
+              <option key={k}>{k}</option>
             ),
           )}
         </select>
         <select
           aria-label="Decade"
           value={year}
-          onChange={(e) => changeYear(e.target.value)}
+          onChange={(e) => when(e.target.value)}
         >
-          <option value="">All eras</option>
-          {eras.map((v) => (
-            <option key={v}>{v}</option>
+          <option value="">All decades</option>
+          {eras.map((y) => (
+            <option key={y}>{y}</option>
           ))}
         </select>
-        <select
-          aria-label="Resident"
-          value={who}
-          onChange={(e) => changeWho(e.target.value)}
-        >
-          <option value="">Everyone</option>
-          {names.map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-        </select>
-        {g && (
-          <button
-            className={"v-btn " + (relevant ? "v-lit" : "")}
-            onClick={() => relate(!relevant)}
-          >
-            <Target size={16} />
-            My goal
-          </button>
-        )}
       </div>
       <small>
-        {list.length} of {collection.length} cards · Includes copies in the
-        three decks
+        {list.length} of {cards.length} · 54 deck cards · {plans.length} recipes
+        · 6 goals
       </small>
       <div className="v-catalogue">
         {list.map((c) => (
-          <button key={c.index} onClick={() => see(c.index)} title={c.text}>
+          <button key={cards.indexOf(c)} onClick={() => see(cards.indexOf(c))}>
             <SymbolCard id={c.id} />
             <span>
               <small>
@@ -285,7 +204,7 @@ export function Library({
           </button>
         ))}
       </div>
-    </div>
+    </>
   );
 }
 export function OddsTable({
@@ -301,7 +220,7 @@ export function OddsTable({
   return (
     <>
       <div className="v-row v-wrap">
-        <b>{eras[e]} · chance of</b>
+        <b>{eras[e]} · roll needed for</b>
         <select
           aria-label="Activity"
           value={type}
@@ -336,13 +255,14 @@ export function OddsTable({
                   return (
                     <td key={w}>
                       <button
-                        title={name + " · " + room + " · " + percent(n)}
+                        title={name + " · " + room + " · " + threshold(n)}
                         style={tint(colors[w])}
                         className={n === 1 ? "v-star" : ""}
                         onClick={() => open(w, r)}
                       >
-                        {homes[w] === r ? "★" : n + "+"}
-                        <small>{percent(n)}</small>
+                        {hasSpace(g, w)
+                          ? (homes[w] === r ? "★ " : "") + threshold(n)
+                          : "Full"}
                       </button>
                     </td>
                   );

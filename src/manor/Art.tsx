@@ -16,7 +16,6 @@ import {
   Bird,
   Telescope,
   Guitar,
-  Footprints,
   Shell,
   Crown,
   Origami,
@@ -51,32 +50,42 @@ export const roomColor = (r: number) =>
     "#86a7cb",
     "#e19876",
     "#7ac2b0",
+    "#edb391",
+    "#c4c1ed",
+    "#c89191",
+    "#8ac4ac",
   ][r];
 const icons = [
   Shirt,
-  Feather,
   Crown,
   Shell,
-  Telescope,
   Bird,
-  Lightbulb,
+  Telescope,
   Glasses,
   Guitar,
   Music,
   Origami,
-  Footprints,
-  Settings,
   Home,
   KeyRound,
   Landmark,
-  Diamond,
   Mail,
   Frame,
   ScrollText,
   Flower2,
   Sprout,
   BookMarked,
+  Feather,
+  Shirt,
+  Diamond,
+  Music,
+  Shell,
+  Landmark,
+  Frame,
+  ScrollText,
   Apple,
+  Sprout,
+  Settings,
+  Lightbulb,
 ];
 export function SymbolCard({ id, size = 26 }: { id: string; size?: number }) {
   const k = base(id);
@@ -263,6 +272,30 @@ export function Vignette({ r }: { r: number }) {
         fill="none"
         strokeWidth="3"
       />
+    </g>,
+    <g>
+      <path d="M16 28h48v9H16zM22 37v10M58 37v10" fill="#965b40" />
+      <path d="M20 28a20 14 0 0 1 40 0Z" fill="#f5dfbd" />
+      <circle cx="40" cy="12" r="3" fill={gold} />
+    </g>,
+    <g>
+      <path d="M24 46V23L40 8l16 15v23Z" fill="#efcc95" />
+      <path
+        d="M16 25 40 5l24 20M40 16v14M34 22h12M34 46V35h12v11"
+        fill="#bb7461"
+      />
+    </g>,
+    <g>
+      <rect x="21" y="8" width="38" height="38" rx="11" fill="#b57443" />
+      <path d="M21 17h38M21 37h38M31 10v35M48 10v35" />
+      <circle cx="40" cy="27" r="4" fill={gold} />
+    </g>,
+    <g>
+      <rect x="10" y="11" width="60" height="34" rx="5" fill="#54896e" />
+      <path d="M13 47 61 6" />
+      <circle cx="44" cy="25" r="5" fill="#fff" />
+      <circle cx="54" cy="30" r="5" fill="#da6753" />
+      <circle cx="54" cy="19" r="5" fill={gold} />
     </g>,
   ];
   return (

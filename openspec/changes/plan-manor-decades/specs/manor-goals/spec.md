@@ -45,10 +45,25 @@ The game SHALL provide hover and touch inspection, minimum die thresholds, corne
 - **THEN** all six goals can be won with ordinary legal actions while preserving a separate normal save
 #### Scenario: Working backwards
 - **WHEN** inspecting a goal or ingredient
-- **THEN** expose skills, sources, location, ownership, ingredients and permitted makers through at most three levels of crafting across 18 shared and 18 exclusive recipes
+- **THEN** expose skills, sources, location, ownership, ingredients and permitted makers through at most three levels of crafting across 18 shared recipe families and 18 exclusive recipes
 #### Scenario: Dealing
 - **WHEN** a new turn starts
 - **THEN** visibly deal three cards from the matching deck with reduced motion support and never deal again on reload or replay
 #### Scenario: Shuffled house
 - **WHEN** starting a game
 - **THEN** shuffle 16 distinct rooms in a four by four grid and keep a visible traveller marker, location label and in-turn Undo that restores all costs
+#### Scenario: Handbook routes
+- **WHEN** browsing the handbook
+- **THEN** include all skill levels, supplies, modifiers and craftable items with clickable branches, immediate acquisition sources, manual alternatives and current locations
+#### Scenario: Live hand
+- **WHEN** playing a current published build
+- **THEN** show a compact portrait card grid beside the desktop board and offer an explicit refresh when a new build appears without interrupting play
+#### Scenario: Manual progression
+- **WHEN** acquiring any skill manual
+- **THEN** draw only level I primers, require the prior skill and one Writing kit for either higher edition, and show each requirement first with a clickable path back to level I
+#### Scenario: Batch exchange
+- **WHEN** a traveller spends one action on an exchange at any point in a turn
+- **THEN** allow one to three distinct hand cards for the same number of cards in the active deck, at most once that turn, with atomic Undo
+#### Scenario: Universal study
+- **WHEN** any resident reads a book in any of the six skills
+- **THEN** allow progression to level III independent of innate points and use the last book studied that decade to guide publication with a kit

@@ -1,16 +1,16 @@
-import { rooms, names, homes, affinity, eras } from "../content";
+import { rooms, names, homes, affinity, eras } from "./house";
 import { path, random, die } from "../game";
 import {
   base,
   kind,
   decks,
   plans,
+  innate,
   skills,
   goals,
   abilities,
   source,
   label,
-  npcEffects,
 } from "./catalog";
 export type Item = {
   id: string;
@@ -53,8 +53,7 @@ type MatSnapshot = {
 type Scene = {
   room: number;
   hand: string[];
-  doors: number;
-  plays: number;
+  actions: number;
   abilities: string[];
   piles: string[][];
 };
@@ -86,6 +85,7 @@ export type Action = {
   who?: number;
   id?: string;
   extra?: string;
+  more?: { id: string; extra: string }[];
 };
 export type Game = ReturnType<typeof start>;
 export const era = (g: Game) => (g.turn - 1) % 3;
@@ -95,7 +95,7 @@ export const items = (g: Game, w: number, e = era(g)) =>
   g.items.filter((x) => x.who === w && x.era <= e);
 export const level = (g: Game, w: number, s: number, e = era(g)) =>
   Math.max(
-    0,
+    innate[w][s],
     ...g.lessons
       .filter((l) => l.who === w && l.skill === s && l.era <= e)
       .map((l) => l.level),
@@ -120,8 +120,7 @@ export const invite = (g: Game, w: number, e = era(g)) =>
   effect(g, "invite", w, undefined, e)?.room;
 export const ability = (g: Game, k: string) =>
   g.players[g.active].abilities.some((x) => base(x) === k);
-export const isTool = (k: string) => plans.some((p) => p.tool === k);
-export const isMaterial = (k: string) => plans.some((p) => p.material === k);
+
 export const capacity = 5;
 export const handLimit = 7;
 export const hasSpace = (g: Game, w: number) =>
@@ -129,20 +128,25 @@ export const hasSpace = (g: Game, w: number) =>
 export const roomCards = (g: Game, r: number, e = era(g)) =>
   g.table.filter((x) => x.room === r && x.era <= e);
 export const at = (g: Game) => g.players[g.active].room;
-export const occupied = (g: Game) =>
-  g.used.includes(at(g)) && g.quick !== at(g);
-export const steps = (g: Game, r: number) =>
-  g.passage ? 0 : path(at(g), r).length;
-export const neighbors = (r: number) =>
-  rooms.map((_, i) => i).filter((n) => path(r, n).length === 1);
-export const recommended = (g: Game) => [
-  goal(g).plan.material,
-  goal(g).plan.tool,
-  "lesson" + person(g) + "1",
-  "kit",
-  "invite",
-  "ribbon",
-];
+export const routeBetween = (g: Game, a: number, b: number) =>
+  path(g.layout.indexOf(a), g.layout.indexOf(b)).map((i) => g.layout[i]);
+export const steps = (g: Game, r: number) => routeBetween(g, at(g), r).length;
+export const walkCost = (g: Game, r: number) => Math.ceil(steps(g, r) / 3);
+const neighbors = (g: Game, r: number) =>
+  g.layout.filter((n) => routeBetween(g, r, n).length === 1);
+export const portable = (g: Game, r: number, e = era(g)) =>
+  g.items.filter(
+    (i) => i.era <= e && i.id.includes(":made:") && g.places[e][i.who] === r,
+  );
+function shuffledPiles(seed: number, cycle: number, hand: string[]) {
+  return decks.map((deck, i) =>
+    shuffle(
+      deck.filter((id) => !hand.includes(id)),
+      seed,
+      28 + i + cycle * 7,
+    ),
+  );
+}
 export function shuffle<T>(list: T[], seed: number, t: number) {
   const result = list.slice();
   for (let i = list.length - 1; i > 0; i--) {
@@ -152,34 +156,7 @@ export function shuffle<T>(list: T[], seed: number, t: number) {
   return result;
 }
 export function start(goalId = 0, seed = 416, guest = -1) {
-  const goal = goals[goalId],
-    { material, tool } = goal.plan;
-  const friends = homes
-    .map((_, i) => i)
-    .filter((i) => i !== goal.who)
-    .sort(
-      (a, b) =>
-        path(homes[a], homes[goal.who]).length -
-        path(homes[b], homes[goal.who]).length,
-    );
-  const primers =
-    goal.plan.level === 2
-      ? friends.slice(0, 2).map((i) => "lesson" + i + "1")
-      : [];
-  const piles = decks.map((deck, i) => {
-    const pool = shuffle(deck, seed, i + 28),
-      top: string[] = [];
-    const featured = [
-      ["lesson" + goal.who + "1", material, "invite", ...primers],
-      ["kit", "kit", tool, "ribbon"],
-      [tool, "ribbon", "invite"],
-    ][i];
-    for (const key of featured) {
-      const j = pool.findIndex((k) => base(k) === key);
-      if (j >= 0) top.push(...pool.splice(j, 1));
-    }
-    return top.concat(pool);
-  });
+  const piles = shuffledPiles(seed, 0, []);
   const hand = piles[0].splice(0, 3);
   return {
     goalId,
@@ -190,15 +167,15 @@ export function start(goalId = 0, seed = 416, guest = -1) {
     players: [{ room: 5, abilities: [] as string[] }],
     active: 0,
     hand,
-    doors: 3,
-    plays: 3,
+    layout: shuffle(
+      rooms.map((_, i) => i),
+      seed,
+      118,
+    ),
+    actions: 5,
     piles,
     drawn: 3,
     swapped: false,
-    used: [] as number[],
-    picked: [] as number[],
-    quick: -1,
-    passage: false,
     table: [] as Acquisition[],
     items: [] as Ownership[],
     lessons: [] as Learning[],
@@ -210,11 +187,11 @@ export function start(goalId = 0, seed = 416, guest = -1) {
     assisted: false,
     contributors: [] as number[],
     unused: 0,
-    last: "",
+
     played: 0,
   };
 }
-function draw(g: Game, count = 2) {
+function draw(g: Game, count = 3) {
   const p = g.piles[era(g)];
   while (count-- > 0 && p.length) {
     g.hand.push(p.shift()!);
@@ -236,19 +213,15 @@ export function odds(
   const has = (k: string) => !!effect(g, k, w, r, e);
   if (homes[w] === r || effect(g, "sure", w, undefined, e)) return 1;
   const offset =
-    Number(!!effect(g, "chance", w, undefined, e)) +
-    Number(has("note")) +
-    2 * Number(has("family")) -
+    Number(has("note")) -
     Number(has("music")) +
     2 * Number(has("curious")) -
     2 * Number(has("drawer")) +
     Number(ability(g, "collector")) +
-    (type === "study"
-      ? Number(has("lamp")) + Number(ability(g, "scholar"))
-      : 0);
+    Number(type === "study" && has("lamp"));
   return Math.max(1, Math.min(6, affinity[r][w] - offset));
 }
-export const percent = (n: number) => Math.round((100 * (7 - n)) / 6) + "%";
+export const threshold = (n: number) => n + "+";
 export function consequence(g: Game, id: string) {
   const l = g.lessons.find((l) => l.id === id);
   if (!l) return { lessons: [], items: [], table: [] };
@@ -265,206 +238,132 @@ export function consequence(g: Game, id: string) {
     ),
   };
 }
-export const publications = (g: Game) =>
-  roomCards(g, at(g)).filter((x) => x.id.includes(":book:"));
-export function targets(g: Game, k: string, w: number) {
-  if (k === "resource")
-    return g.piles.flat().filter((x) => isMaterial(base(x)));
-  if (k === "unlock") return g.piles[era(g)].filter((x) => isTool(base(x)));
-  if (k === "foresight") return g.piles[era(g)].slice(0, 3);
-  if (["steal", "ribbon", "anchor", "attachment", "case"].includes(k))
-    return items(g, w).map((x) => x.id);
-  return [];
-}
-export function issue(g: Game, a: Action): string {
+export const targets = (g: Game, k: string, w: number) =>
+  k === "ribbon" ? items(g, w).map((x) => x.id) : [];
+export function issue(g: Game, a: Action) {
   const r = at(g),
     w = a.who ?? person(g),
     id = a.id ?? "",
-    k = base(id),
-    extra = a.extra ?? "";
+    k = base(id);
   if (g.done) return "This story has ended.";
   if (a.op === "end")
-    return g.hand.length > handLimit
-      ? "Play or discard " +
-          (g.hand.length - handLimit) +
-          " more before ending."
-      : "";
+    return g.hand.length > handLimit ? "Play or discard down to seven." : "";
   if (a.op === "discard") return g.hand.includes(id) ? "" : "Missing card.";
-  if (a.who !== undefined && !names[a.who]) return "Unknown resident.";
-
+  if (a.op === "redraw") {
+    if (g.swapped) return "Already exchanged this turn.";
+    if (g.actions <= 0) return "No actions left.";
+    const ids = [id, ...(a.more ?? []).map((x) => x.id)],
+      picks = [a.extra ?? "", ...(a.more ?? []).map((x) => x.extra)];
+    if (
+      ids.length > 3 ||
+      new Set(ids).size !== ids.length ||
+      new Set(picks).size !== picks.length
+    )
+      return "Choose up to three distinct cards on each side.";
+    return ids.every((x) => g.hand.includes(x)) &&
+      picks.every((x) => g.piles[era(g)].includes(x))
+      ? ""
+      : "Choose replacements from the current deck.";
+  }
+  if (!["walk", "play", "take", "rewrite"].includes(a.op))
+    return "Residents choose their own work.";
+  if (g.actions <= 0) return "No actions left.";
   if (a.op === "walk")
     return a.room === undefined ||
       !rooms[a.room] ||
-      a.room === r ||
-      steps(g, a.room) > g.doors
+      r === a.room ||
+      walkCost(g, a.room) > g.actions
       ? "Out of reach this turn."
       : "";
-  if (a.op === "redraw")
-    return g.swapped || g.used.length || g.picked.length || !g.hand.includes(id)
-      ? "Exchange once before playing or collecting."
-      : "";
-  if (a.op === "take") {
-    if (g.picked.includes(r)) return "Already collected here this turn.";
-    return roomCards(g, r).some((x) => x.id === id)
+  if (a.op === "take")
+    return [...roomCards(g, r), ...portable(g, r)].some((x) => x.id === id)
       ? ""
-      : "Visit the correct room to collect.";
-  }
-  if (!["play", "rewrite"].includes(a.op))
-    return "Residents choose their own work.";
-  if (!g.plays) return "No placements left.";
-  if (occupied(g)) return "Already played here. Walk to another room.";
+      : "Visit the room to collect.";
   if (a.op === "rewrite")
     return g.lessons.some(
-      (l) => l.id === id && l.era === era(g) && l.room === r,
+      (x) => x.id === id && x.room === r && x.era === era(g),
     )
       ? ""
-      : "Visit the original room in its decade.";
-  if (kind(id) === "Object" && a.who !== undefined)
-    return "Place the object in a room. All residents compete for it.";
+      : "Return to the original lesson.";
   if (!g.hand.includes(id)) return "Missing card.";
-  if (kind(k) === "Object" && roomCards(g, r, 2).length >= 3)
-    return "The three object slots are full.";
-  if (k === "echo" && !g.last) return "Play a resident modifier first.";
-  if (
-    [
-      "resource",
-      "unlock",
-      "foresight",
-      "steal",
-      "ribbon",
-      "anchor",
-      "attachment",
-      "case",
-    ].includes(k) &&
-    !targets(g, k, w).includes(extra)
-  )
-    return "Choose an available object first.";
-  if (k === "resource" && g.hand.length < 2) return "Requires a second card.";
-  if (
-    (kind(k) === "Resident" || k === "echo") &&
-    !["attachment", "case"].includes(k) &&
-    g.effects.filter(
-      (x) =>
-        x.room === r &&
-        x.who === w &&
-        base(x.id) in npcEffects &&
-        !(
-          base(x.id) === "invite" &&
-          (k === "invite" || (k === "echo" && g.last === "invite"))
-        ),
-    ).length >= 2
-  )
-    return "Two modifiers already occupy this cell.";
+  if (!names[w]) return "Unknown resident.";
+  if (kind(k) === "Object") {
+    if (a.who !== undefined) return "All residents compete for objects.";
+    if (roomCards(g, r).length >= 3)
+      return "The room already holds three objects.";
+  }
+  if (k === "ribbon" && !targets(g, k, w).includes(a.extra ?? ""))
+    return "Choose an existing possession.";
   return "";
 }
-// Mutates only the supplied working copy. UI commits immutable snapshots for undo.
-export function perform(g: Game, a: Action): boolean {
+export function perform(g: Game, a: Action) {
   if (issue(g, a)) return false;
-  const r = at(g),
-    w = a.who ?? person(g),
-    id = a.id ?? "",
+  const id = a.id ?? "",
     k = base(id),
-    extra = a.extra ?? "",
-    e = era(g);
-  const remove = (id: string) => g.hand.splice(g.hand.indexOf(id), 1);
-  const take = (id: string) => {
-    const item = g.items.find((x) => x.id === id);
-    if (item) g.quality[id] = item.quality;
-    g.items = g.items.filter((x) => x.id !== id);
-    g.hand.push(id);
-  };
-  switch (a.op) {
-    case "end":
-      resolve(g);
-      return true;
-    case "walk":
-      g.doors -= steps(g, a.room!);
-      g.passage = false;
-      g.players[g.active].room = a.room!;
-      return true;
-    case "redraw":
-      remove(id);
-      recycle(g, id);
-      draw(g, 1);
-      g.swapped = true;
-      return true;
-    case "take":
-      g.table = g.table.filter((x) => x.id !== id);
-      take(id);
-      g.picked.push(r);
-      return true;
-    case "discard":
-      remove(id);
-      recycle(g, id);
-      return true;
+    room = at(g),
+    e = era(g),
+    who = a.who ?? person(g);
+  const remove = () => g.hand.splice(g.hand.indexOf(id), 1);
+  if (a.op === "end") {
+    resolve(g);
+    return true;
   }
-  g.plays--;
-  g.used.push(r);
-  g.played++;
+  if (a.op === "discard") {
+    remove();
+    recycle(g, id);
+    return true;
+  }
+  if (a.op === "redraw") {
+    const pile = g.piles[e];
+    for (const pair of [{ id, extra: a.extra! }, ...(a.more ?? [])]) {
+      g.hand.splice(g.hand.indexOf(pair.id), 1);
+      pile.splice(pile.indexOf(pair.extra), 1);
+      recycle(g, pair.id);
+      g.hand.push(pair.extra);
+    }
+    g.actions--;
+    g.swapped = true;
+    return true;
+  }
+  if (a.op === "walk") {
+    g.actions -= walkCost(g, a.room!);
+    g.players[g.active].room = a.room!;
+    return true;
+  }
+  g.actions--;
+  if (a.op === "take") {
+    const owned = g.items.find((x) => x.id === id);
+    if (owned) g.quality[id] = owned.quality;
+    g.items = g.items.filter((x) => x.id !== id);
+    g.table = g.table.filter((x) => x.id !== id);
+    g.hand.push(id);
+    return true;
+  }
   if (a.op === "rewrite") {
     const c = consequence(g, id);
     g.lessons = g.lessons.filter((l) => !c.lessons.includes(l));
-    g.items = g.items.filter((x) => !c.items.includes(x));
-    g.table = g.table.filter((x) => !c.table.includes(x));
+    g.items = g.items.filter((i) => !c.items.includes(i));
+    g.table = g.table.filter((i) => !c.table.includes(i));
     for (const x of [...c.items, ...c.table]) recycle(g, x.id);
     return true;
   }
-  remove(id);
-  if (kind(id) === "Object") {
-    g.table.push({ id, room: r, era: e, requires: [] });
-    return true;
-  }
-  const owner = g.players[g.active];
-  if (abilities.includes(k)) {
-    if (owner.abilities.length === 2) recycle(g, owner.abilities.shift()!);
-    owner.abilities.push(id);
-    return true;
-  }
-  if (k === "hour") {
-    g.doors++;
-    g.plays += 2;
-  } else if (k === "quick") {
-    g.quick = r;
-    g.plays += 2;
-  } else if (k === "passage") g.passage = true;
-  else if (k === "steal") take(extra);
-  else if (k === "foresight") {
-    const p = g.piles[e];
-    p.splice(p.indexOf(extra), 1);
-    g.hand.push(extra);
-    g.drawn++;
-  } else if (k === "resource" || k === "unlock") {
-    if (k === "resource") recycle(g, g.hand.pop()!);
-    const pile = g.piles[source(extra)];
-    pile.splice(pile.indexOf(extra), 1);
-    g.hand.push(extra);
-  } else if (["ribbon", "attachment", "case", "anchor"].includes(k)) {
-    const item = g.items.find((x) => x.id === extra)!;
-    if (k === "anchor") item.requires = [];
-    else item.protectedFrom = Math.min(item.protectedFrom ?? e, e);
+  g.played++;
+  remove();
+  if (kind(id) === "Object") g.table.push({ id, room, era: e, requires: [] });
+  else if (abilities.includes(k)) g.players[g.active].abilities.push(id);
+  else if (k === "ribbon") {
+    g.items.find((i) => i.id === a.extra)!.protectedFrom = e;
+    recycle(g, id);
   } else {
-    const key = k === "echo" ? g.last : k;
-    if (key === "invite")
+    if (k === "invite")
       g.effects = g.effects.filter((x) => {
-        if (x.who === w && base(x.id) === "invite") {
-          recycle(g, x.id);
-          return false;
-        }
-        return true;
+        if (x.who !== who || base(x.id) !== "invite") return true;
+        recycle(g, x.id);
+        return false;
       });
-    if (k in npcEffects) g.last = k;
-    const short = ["sure", "chance", "spark", "fright"].includes(key);
-    g.effects.push({
-      id: k === "echo" ? key + ":echo:" + g.turn + ":" + g.played : id,
-      who: w,
-      room: r,
-      era: e,
-      until: short ? g.turn : 9,
-    });
     if (k === "sure") g.assisted = true;
-    if (k !== "echo") return true;
+    g.effects.push({ id, who, room, era: e, until: k === "sure" ? g.turn : 9 });
   }
-  recycle(g, id);
   return true;
 }
 export function initiative(g: Game) {
@@ -480,12 +379,14 @@ export function initiative(g: Game) {
 export function roomOrder(g: Game) {
   const origin = at(g),
     first = (g.turn - 1) % rooms.length;
-  const ring = (r: number) => (r + rooms.length - first) % rooms.length;
+  const ring = (r: number) =>
+    (g.layout.indexOf(r) + rooms.length - first) % rooms.length;
   return rooms
     .map((_, r) => r)
     .sort(
       (a, b) =>
-        path(origin, a).length - path(origin, b).length || ring(a) - ring(b),
+        routeBetween(g, origin, a).length - routeBetween(g, origin, b).length ||
+        ring(a) - ring(b),
     );
 }
 export function contenders(g: Game, r: number, id: string, roll: number) {
@@ -504,13 +405,12 @@ function interest(g: Game, w: number, e = era(g)) {
   return g.table.find(
     (x) =>
       x.era <= e &&
-      plans.some(
-        (p) =>
-          p.skill === w &&
-          (base(x.id) === p.material ||
-            base(x.id) === p.tool ||
-            base(x.id).startsWith("lesson" + w)),
-      ),
+      (base(x.id).startsWith("lesson" + w) ||
+        plans.some(
+          (p) =>
+            p.maker === w &&
+            [...p.ingredients, ...p.tools].includes(base(x.id)),
+        )),
   );
 }
 export function intention(g: Game, w: number, e = era(g)) {
@@ -546,36 +446,50 @@ export function outcome(g: Game) {
     points: (win ? 100 : 0) + bonuses.filter(Boolean).length * 20 + g.unused,
   };
 }
-export function needs(g: Game, pi: number, w: number, e = era(g)) {
-  const p = plans[pi],
-    held = items(g, w, e);
-  const assist = effect(g, "assist", w, undefined, e);
-  const tool =
-    held.find((i) => base(i.id) === p.tool) ??
-    (assist
-      ? g.items.find((i) => i.era <= e && base(i.id) === p.tool)
-      : undefined);
-  const material = held.find((i) => base(i.id) === p.material);
-  return { tool, material, learned: level(g, w, p.skill, e) >= p.level };
-}
 export const quality = (n: number) =>
-  n === 1 ? "Failed" : n <= 3 ? "Imperfect" : n === 6 ? "Perfect" : "Standard";
-export function readyRecipes(g: Game, w: number, e = era(g)) {
-  return plans.flatMap((_, i) => {
-    const { tool, material, learned } = needs(g, i, w, e);
-    return learned && tool && material ? [i] : [];
-  });
+  n <= 2 ? "Imperfect" : n === 6 ? "Perfect" : "Standard";
+export function needs(g: Game, pi: number, w: number, e = era(g)) {
+  const plan = plans[pi],
+    held = items(g, w, e);
+  const find = (k: string) => held.find((x) => base(x.id) === k);
+  const ingredients = plan.ingredients.map(find),
+    tools = plan.tools.map(find);
+  const learned = plan.skills.every(([s, n]) => level(g, w, s, e) >= n);
+  const eligible = plan.maker === null || plan.maker === w;
+  return {
+    ingredients,
+    tools,
+    learned,
+    eligible,
+    ready:
+      eligible && learned && ingredients.every(Boolean) && tools.every(Boolean),
+  };
 }
-export function subject(g: Game, w: number, e = era(g)) {
-  return skills
-    .map((_, i) => i)
-    .filter((s) => [1, 2].includes(level(g, w, s, e)))
-    .sort(
-      (a, b) =>
-        level(g, w, b, e) - level(g, w, a, e) ||
-        Number(b === w) - Number(a === w) ||
-        a - b,
-    )[0];
+export function readyRecipes(
+  g: Game,
+  w: number,
+  e = era(g),
+  subject = w,
+  studiedLevel?: number,
+) {
+  const held = items(g, w, e);
+  if (!held.length) return [];
+  return plans
+    .flatMap((p, i) =>
+      held.some((x) => base(x.id) === p.ingredients[0]) &&
+      needs(g, i, w, e).ready
+        ? [i]
+        : [],
+    )
+    .sort((a, b) => {
+      const rank = (i: number) =>
+        plans[i].id.startsWith("lesson") && plans[i].skills[0][0] === subject
+          ? plans[i].skills[0][1] === studiedLevel
+            ? -2
+            : -1
+          : i;
+      return rank(a) - rank(b);
+    });
 }
 function lossText(id: string, turn: number) {
   const pile = source(id);
@@ -605,8 +519,7 @@ export function resolve(g: Game) {
   const scene = {
     room: at(g),
     hand: g.hand.slice(),
-    doors: g.doors,
-    plays: g.plays,
+    actions: g.actions,
     abilities: g.players[g.active].abilities.slice(),
     piles: g.piles.map((p) => p.slice()),
   };
@@ -671,7 +584,7 @@ export function resolve(g: Game) {
     const n = die(g.seed, t, 21 + w),
       here = places[w],
       dest = invite(g, w);
-    const nearby = neighbors(here).filter((r) => !effect(g, "avoid", w, r));
+    const nearby = neighbors(g, here);
     const target = interest(g, w)?.room;
     const aim =
       n === 1
@@ -682,8 +595,8 @@ export function resolve(g: Game) {
             : n === 5
               ? homes[w]
               : (target ?? homes[w])));
-    const steps = dest === undefined ? 1 : ability(g, "diplomat") ? 3 : 2;
-    const to = path(here, aim).slice(0, steps).at(-1) ?? here;
+    const steps = dest === undefined ? 1 : 2;
+    const to = routeBetween(g, here, aim).slice(0, steps).at(-1) ?? here;
     for (let j = e; j < 3; j++) g.places[j][w] = to;
     report(
       "Movement",
@@ -758,60 +671,118 @@ export function resolve(g: Game) {
       );
     }
   }
-  // Study usable books after all claims. Unread books stay in the inventory.
+  // Clear failed bids before creating new objects. Study and craft before loss checks.
+  for (const card of g.table) {
+    returned.push(label(card.id));
+    recycle(g, card.id);
+  }
+  g.table = [];
+  if (returned.length)
+    report("Cleanup", "Unclaimed cards returned", returned.join(", "));
+  const fresh = new Set<string>();
   for (const w of queue) {
-    for (let count = 0; count < (effect(g, "spark", w) ? 2 : 1); count++) {
-      const book = items(g, w).find((i) => {
-        const k = base(i.id);
-        return k.startsWith("lesson") && level(g, w, +k[6]) + 1 === +k[7];
-      });
-      if (!book) break;
+    let subject = w;
+    let studiedLevel: number | undefined;
+    for (const book of items(g, w).filter((i) =>
+      base(i.id).startsWith("lesson"),
+    )) {
       const skill = +base(book.id)[6],
-        now = level(g, w, skill),
-        tutor = effect(g, "tutor", w);
-      const next = Math.min(3, now + 1 + Number(!!tutor));
-      if (tutor) {
-        g.effects = g.effects.filter((x) => x !== tutor);
-        recycle(g, tutor.id);
-      }
-      const r =
-        frames.find((f) => f.object === book.id && f.phase === "Claim")?.room ??
+        target = +base(book.id)[7],
+        before = level(g, w, skill);
+      subject = skill;
+      studiedLevel = target;
+      const room =
+        frames.find((f) => f.phase === "Claim" && f.object === book.id)?.room ??
         homes[w];
-      for (let n = now + 1; n <= next; n++)
-        g.lessons.push({
-          id: [w, t, skill, n].join("-"),
-          era: e,
-          room: r,
-          who: w,
-          skill,
-          level: n,
-          turn: t,
-        });
       g.items = g.items.filter((x) => x !== book);
       recycle(g, book.id);
-      g.contributors.push(w);
+      if (target > before)
+        g.lessons.push({
+          id: [w, t, skill, target].join("-"),
+          who: w,
+          era: e,
+          turn: t,
+          room,
+          skill,
+          level: target,
+        });
       report(
         "Study",
         names[w] +
-          " learned " +
-          skills[skill] +
-          " " +
-          ["", "I", "II", "III"][next],
-        "Read " + label(book.id) + ". Knowledge flows forward.",
+          (target > before ? " learned " : " already knows ") +
+          label(book.id),
+        skills[skill] +
+          " · " +
+          before +
+          " → " +
+          Math.max(before, target) +
+          " this decade.",
         w,
-        r,
+        room,
         undefined,
         book.id,
       );
     }
+    // Every recipe consumes at least one input. The recipe graph is acyclic.
+    while (true) {
+      const pi = readyRecipes(g, w, e, subject, studiedLevel)[0];
+      if (pi === undefined) break;
+      const p = plans[pi],
+        r = homes[w],
+        { ingredients, tools } = needs(g, pi, w);
+      const requires = [
+        ...g.lessons
+          .filter(
+            (x) =>
+              x.who === w &&
+              x.era <= e &&
+              p.skills.some(([s, n]) => s === x.skill && innate[w][s] < n),
+          )
+          .map((l) => l.id),
+        ...[...ingredients, ...tools].flatMap((x) => x!.requires),
+      ];
+      for (const m of ingredients) {
+        g.items = g.items.filter((x) => x !== m);
+        recycle(g, m!.id);
+      }
+      const id = p.id + ":made:" + w + ":" + t + ":" + fresh.size;
+      const q = die(g.seed, t, 140 + w + fresh.size * 6);
+      fresh.add(id);
+      const toRoom = p.destination === "room" && roomCards(g, r).length < 3;
+      if (toRoom) {
+        g.table.push({ id, room: r, era: e, madeBy: w, requires });
+        g.quality[id] = q;
+      } else {
+        if (p.wear) items(g, w).forEach((x) => (x.worn = false));
+        gain(w, id, requires, q, p.wear);
+      }
+      g.contributors.push(w);
+      const writing = p.id.startsWith("lesson");
+      report(
+        writing ? "Publication" : "Craft",
+        names[w] + (writing ? " wrote " : " made ") + p.name,
+        quality(q) +
+          " · " +
+          (toRoom
+            ? "Collect in the " + rooms[r] + "."
+            : p.wear
+              ? "Worn by the maker."
+              : "Kept by the maker."),
+        w,
+        r,
+        q,
+        id,
+      );
+    }
   }
+
   queue.forEach((w) => {
     const name = names[w];
     const held = items(g, w),
-      risk = held.filter((i) => !isProtected(i, e));
+      risk = held.filter((i) => !fresh.has(i.id) && !isProtected(i, e));
     if (!held.length) return;
     const roll = die(g.seed, t, 60 + w);
-    if (roll <= (effect(g, "forget", w) ? 2 : 1) && risk.length) {
+    if (roll === 1 && risk.length) {
       const item = risk[Math.floor(random(g.seed, t, 79 + w) * risk.length)];
       g.items = g.items.filter((x) => x !== item);
       report(
@@ -823,7 +794,7 @@ export function resolve(g: Game) {
         roll,
         item.id,
       );
-      returned.push(label(item.id));
+
       recycle(g, item.id);
     } else
       report(
@@ -835,163 +806,7 @@ export function resolve(g: Game) {
         roll,
       );
   });
-  const loose = g.table.filter((c) => c.era <= e);
-  for (const c of loose) {
-    returned.push(label(c.id));
-    recycle(g, c.id);
-  }
-  g.table = g.table.filter((c) => c.era > e);
-  if (returned.length)
-    report(
-      "Cleanup",
-      "Returned to supply",
-      returned.join(", ") + ". Unclaimed objects leave the house.",
-    );
-  // Work happens last. The traveller gets first access to anything left on a tile.
-  for (const w of queue) {
-    const held = items(g, w);
-    const kit = held.find((x) => ["kit", "notebook"].includes(base(x.id)));
-    const s = subject(g, w);
-    if (kit && s !== undefined) {
-      const r = homes[w];
-      if (roomCards(g, r, 2).length >= 3) {
-        report(
-          "Publication",
-          "No space in " + rooms[r],
-          names[w] + " kept the writing supplies.",
-          w,
-          r,
-        );
-        continue;
-      }
-      const id = "lesson" + s + (level(g, w, s) + 1) + ":book:" + w + ":" + t;
-      const requires = g.lessons
-        .filter((l) => l.era <= e && l.who === w && l.skill === s)
-        .map((l) => l.id);
-      g.table.push({ id, era: e, room: r, requires, madeBy: w });
-      g.items = g.items.filter((x) => x !== kit);
-      recycle(g, kit.id);
-      g.contributors.push(w);
-      report(
-        "Publication",
-        names[w] + " wrote " + label(id),
-        "Left in the " +
-          rooms[r] +
-          ". Walk there to collect it before the next claims.",
-        w,
-        r,
-        undefined,
-        id,
-      );
-      continue;
-    }
-    const pi = readyRecipes(g, w)[0];
-    const repair = held.find(
-      (x) =>
-        x.quality < 4 &&
-        plans.some(
-          (p, i) =>
-            p.id === base(x.id) &&
-            needs(g, i, w).tool &&
-            needs(g, i, w).learned,
-        ),
-    );
-    if (pi === undefined && !repair) continue;
-    const index = pi ?? plans.findIndex((p) => p.id === base(repair!.id)),
-      p = plans[index];
-    const r = p.destination ?? homes[w];
-    if (
-      pi !== undefined &&
-      p.destination !== null &&
-      roomCards(g, r, 2).length >= 3
-    ) {
-      report(
-        "Craft",
-        "No space in " + rooms[r],
-        names[w] + " kept the supplies.",
-        w,
-        r,
-      );
-      continue;
-    }
-    const roll = die(g.seed, t, 45 + w);
-    const q = Math.max(
-      1,
-      Math.min(
-        6,
-        roll +
-          Number(ability(g, "engineer")) +
-          Number(!!effect(g, "care", w)) -
-          (p.skill === 2 && effect(g, "fright", w) ? 2 : 0),
-      ),
-    );
-    if (q === 1) {
-      report(
-        "Craft",
-        names[w] + " could not finish " + p.name,
-        "Supplies kept. They can retry automatically.",
-        w,
-        r,
-        roll,
-      );
-      continue;
-    }
-    if (pi === undefined && repair) {
-      repair.quality = Math.max(4, q);
-      report(
-        "Craft",
-        names[w] + " repaired " + p.name,
-        quality(repair.quality) + " finish.",
-        w,
-        r,
-        roll,
-        repair.id,
-      );
-      continue;
-    }
-    const { tool, material } = needs(g, index, w);
-    if (!tool || !material) continue;
-    const id = p.id + ":made:" + w + ":" + t;
-    const requires = [
-      ...g.lessons
-        .filter(
-          (l) =>
-            l.era <= e &&
-            l.who === w &&
-            l.skill === p.skill &&
-            l.level <= p.level,
-        )
-        .map((l) => l.id),
-      ...material.requires,
-      ...tool.requires,
-    ];
-    g.items = g.items.filter((x) => x !== material);
-    recycle(g, material.id);
-    if (p.destination !== null) {
-      g.table.push({ id, era: e, room: r, requires, madeBy: w });
-      g.quality[id] = q;
-    } else {
-      if (p.wear)
-        g.items.filter((x) => x.who === w).forEach((x) => (x.worn = false));
-      gain(w, id, requires, q, p.wear);
-    }
-    g.contributors.push(w, tool.who);
-    report(
-      "Craft",
-      names[w] + " made " + p.name,
-      quality(q) +
-        " · " +
-        (p.destination !== null
-          ? "Left in the " + rooms[r] + " for collection."
-          : p.wear
-            ? "Worn immediately."
-            : "Kept in inventory."),
-      w,
-      r,
-      roll,
-      id,
-    );
-  }
+
   g.effects = g.effects.filter((x) => {
     if (x.until <= t) {
       recycle(g, x.id);
@@ -1000,7 +815,7 @@ export function resolve(g: Game) {
     return true;
   });
 
-  g.unused += Math.max(0, 3 - g.used.length);
+  g.unused += g.actions;
   g.history.push({
     scene,
     order,
@@ -1017,18 +832,25 @@ export function resolve(g: Game) {
     return;
   }
   if (e === 2) {
-    g.last = "";
-    for (const id of g.players[g.active].abilities) recycle(g, id);
-    g.players[g.active].abilities = [];
+    g.effects = [];
+    g.lessons = [];
+    g.table = [];
+    g.items = [];
+    g.places = [0, 1, 2].map(() => homes.slice());
+    g.players.forEach((p) => {
+      p.room = 5;
+      p.abilities = [];
+    });
+    g.quality = Object.fromEntries(
+      Object.entries(g.quality).filter(([id]) => g.hand.includes(id)),
+    );
+    g.piles = shuffledPiles(g.seed, t / 3, g.hand);
   }
   g.turn++;
-  g.used = [];
-  g.picked = [];
-  g.passage = false;
-  g.quick = -1;
-  g.plays = g.doors = 3;
+  g.actions = 5;
   g.swapped = false;
-  g.drawn = g.played = 0;
+  g.played = 0;
+  g.drawn = 0;
   draw(g);
 }
 export function replayState(g: Game, turn: number, index: number): Game {
@@ -1049,8 +871,7 @@ export function replayState(g: Game, turn: number, index: number): Game {
     players,
     places,
     hand: scene.hand,
-    doors: scene.doors,
-    plays: scene.plays,
+    actions: scene.actions,
     piles: scene.piles,
   };
 }
