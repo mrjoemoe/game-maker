@@ -94,6 +94,7 @@ export function Exchange({
 }
 
 import { source } from "./catalog";
+import { trimSuggestion } from "./planning";
 import { handLimit, quality } from "./rules";
 export function Trim({ g, commit }: { g: Game; commit: (a: Action) => void }) {
   const [selected, set] = useState<string[]>([]);
@@ -104,6 +105,13 @@ export function Trim({ g, commit }: { g: Game; commit: (a: Action) => void }) {
         Keep up to seven. Drawn cards return to their decks. Discarded creations
         disappear. Undo restores the whole group.
       </p>
+      <button className="v-btn" onClick={() => set(trimSuggestion(g))}>
+        Suggest {g.hand.length - handLimit} to discard
+      </button>
+      <small>
+        Favour crafted cards and goal supplies. Check this selection before
+        confirming.
+      </small>
       <div className="v-trim">
         {g.hand.map((id) => {
           const active = selected.includes(id);
@@ -130,7 +138,7 @@ export function Trim({ g, commit }: { g: Game; commit: (a: Action) => void }) {
         })}
       </div>
       <button
-        className="v-btn v-bright"
+        className="v-btn v-bright v-continue"
         disabled={!selected.length}
         onClick={() =>
           commit({ op: "discard", id: selected[0], discard: selected.slice(1) })

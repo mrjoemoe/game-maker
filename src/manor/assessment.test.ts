@@ -212,3 +212,25 @@ it("an incidental gift cannot earn a household contribution on a new deal", () =
   resolve(g);
   expect(g.contributors).toContain(4);
 });
+
+import { handoff, trimSuggestion } from "./planning";
+it("points to the finished bird in the traveller's hand before suggesting crafting and keeps it during trim", () => {
+  const g = start(1, 72);
+  const bird = "bird:made:1:5:0";
+  g.turn = 8;
+  g.hand = [
+    bird,
+    "chime:made:0:2:0",
+    "gears:1:10",
+    "invite:1:15",
+    "ribbon:2:13",
+    "lesson13:made:1:1:0",
+    "ink:2:10",
+    "wood:1:3",
+    "paper:0:6",
+  ];
+  expect(handoff(g)).toContain("Observatory");
+  expect(trimSuggestion(g).sort()).toEqual(["paper:0:6", "wood:1:3"]);
+  g.hand.shift();
+  expect(handoff(g)).toBeUndefined();
+});

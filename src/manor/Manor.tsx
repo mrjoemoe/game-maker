@@ -98,6 +98,7 @@ import {
 import { guided, offer, actionMatches, type Deal } from "./guide";
 import { SymbolCard, Vignette, tint, roomColor } from "./Art";
 import { Library, OddsTable, Recipe } from "./Library";
+import { handoff } from "./planning";
 import { Exchange, Trim } from "./Exchange";
 import { Tree, entryName, suggested } from "./Handbook";
 type Save = {
@@ -924,6 +925,8 @@ export function Manor({ practice }: { practice: number }) {
           (distance === 1 ? " door" : " doors") +
           " to " +
           rooms[m.room];
+    const delivery = handoff(g);
+    if (delivery) return delivery;
     if (g.turn === 1)
       return "Open the recipe here. Exchange finds exact cards from this decade.";
     if (active === 2 && g.turn < 9)
@@ -969,6 +972,14 @@ export function Manor({ practice }: { practice: number }) {
       ? "A spare kit in this deck can spark a publication on a favourite-room 4+."
       : goalText(m.id);
   };
+  const partner = encores[hero].guest;
+  const partnerCheck = (
+    <small>
+      {places[partner] === m.room ? "✓" : "○"} {names[partner]} ·{" "}
+      {rooms[places[partner]]} · {level(g, partner, hero, now) >= 2 ? "✓" : "○"}{" "}
+      {skills[hero]} {level(g, partner, hero, now)}/3 · Needs II
+    </small>
+  );
   const bonusHelp = (
     <small>
       Three-resident bonus ·{" "}
@@ -1646,6 +1657,7 @@ export function Manor({ practice }: { practice: number }) {
                 <span>
                   <b>Optional · {encores[hero].title} · +20</b>
                   <small>{encoreText(hero)} Tap for the book.</small>
+                  {partnerCheck}
                 </span>
               </button>
               <b>Bonus opportunities · 20 points each</b>
@@ -2253,6 +2265,12 @@ export function Manor({ practice }: { practice: number }) {
               )}
               {kind(card) === "Object" && (
                 <>
+                  {key === m.product && m.plan.wear && (
+                    <small>
+                      The winning resident wears this automatically, even after
+                      a rewind.
+                    </small>
+                  )}
                   <b>First claim · {rooms[here]}</b>
                   {card.includes(":made:") && !card.startsWith("lesson") && (
                     <small>
@@ -2272,8 +2290,10 @@ export function Manor({ practice }: { practice: number }) {
                     })}
                   </div>
                   <small>
-                    One die for the whole room. These are the winners at current
-                    capacity. Earlier claims can fill a resident’s five slots.
+                    Claims work from anywhere. A resident can read multiple
+                    books in one phase. One die for the whole room. These are
+                    the winners at current capacity. Earlier claims can fill a
+                    resident’s five slots.
                   </small>
                   <button className="v-btn" onClick={() => show("order")}>
                     View claim order
@@ -2341,6 +2361,11 @@ export function Manor({ practice }: { practice: number }) {
               <small>
                 Discarding is free. Keep up to seven when you end your turn.
               </small>
+              {excess > 0 && writing && !following && (
+                <button className="v-btn" onClick={() => show("trim")}>
+                  Discard several · {excess} over limit
+                </button>
+              )}
               {canTrade && (
                 <button className="v-btn" onClick={() => openTrade(card)}>
                   Exchange up to 3 cards · 1 action
@@ -2441,6 +2466,7 @@ export function Manor({ practice }: { practice: number }) {
                     </span>
                   </div>
                 ))}
+              {last >= 6 && partnerCheck}
               {bonusHelp}
               {g.history[last].frames
                 .filter((f) => !["Room dice", "Movement"].includes(f.phase))
@@ -2558,28 +2584,48 @@ export function Manor({ practice }: { practice: number }) {
                   {Math.max(readBest(m.id), result.win ? result.points : 0)}
                 </small>
               )}
-              <b>
-                {result.win ? "+100" : "0"} · {m.title}
-              </b>
-              {result.bonuses.map((b, i) => (
-                <span key={i}>
-                  {b ? "+20" : "0"} ·{" "}
-                  {
-                    [
-                      "Perfect quality",
-                      "Three residents involved",
-                      "Without Good Fortune",
-                      encores[hero].title + " · " + encoreText(hero),
-                    ][i]
-                  }
-                </span>
-              ))}
-              <span>+{g.unused} · Unused actions</span>
-              {bonusHelp}
               <small>
-                Good Fortune guarantees ordinary room checks for a phase. Using
-                it costs the 20-point bonus.
+                {result.bonuses
+                  .map((yes, i) =>
+                    yes
+                      ? [
+                          "Perfect quality",
+                          "Three contributors",
+                          "No Good Fortune",
+                          encores[hero].title,
+                        ][i]
+                      : null,
+                  )
+                  .filter(Boolean)
+                  .join(" · ")}
               </small>
+              <details className="v-breakdown">
+                <summary>Score breakdown · {result.points} points</summary>
+                <div className="v-stack">
+                  <b>
+                    {result.win ? "+100" : "0"} · {m.title}
+                  </b>
+                  {result.bonuses.map((b, i) => (
+                    <span key={i}>
+                      {b ? "+20" : "0"} ·{" "}
+                      {
+                        [
+                          "Perfect quality",
+                          "Three residents involved",
+                          "Without Good Fortune",
+                          encores[hero].title + " · " + encoreText(hero),
+                        ][i]
+                      }
+                    </span>
+                  ))}
+                  <span>+{g.unused} · Unused actions</span>
+                  {bonusHelp}
+                  <small>
+                    Good Fortune guarantees ordinary room checks for a phase.
+                    Using it costs the 20-point bonus.
+                  </small>
+                </div>
+              </details>
               <button
                 className="v-btn v-bright"
                 onClick={() => (guidedMode ? (location.hash = "") : reset())}

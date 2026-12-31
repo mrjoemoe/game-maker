@@ -61,7 +61,35 @@ Open the handbook at **Royal invitation → Royal paper**. Henry starts with Bot
 
 ## Score
 
-Earn 100 points for the goal and 20 each for a perfect target object, three contributing residents and avoiding Good Fortune. Each unused action adds one point. A final score can include bonuses even when the main goal fails.
+Earn 100 points for the goal and 20 each for a perfect target object, three contributing residents and avoiding Good Fortune. A victory with the optional guest and skill is worth another 20. Each unused action adds one point. A final score can include bonuses even when the main goal fails.
+
+### Hand review
+
+When you have more than seven cards, **Trim** opens a checklist. Select multiple cards and discard them for free. One Undo restores that whole selection. Crafted cards leave play when discarded. In normal play, use Exchange directly from the action bar to choose replacements from this decade. The recap shows the goal resident’s movement and remaining distance even when you skip playback.
+
+## Workshop stories
+
+For a new deal, the Clockwork bird needs a Tuned chime, the Enchanted violin uses Gold filigree and the Rare white rose uses Pressed flowers. Make these parts with a qualified resident. Collect the part in their favourite room and carry it across the rewind. Games already in progress can also use the original material. If a maker claims their own creation directly from the room where they left it, that item is safe during this first pickup phase. Taking it and placing it again removes this protection.
+
+On turns four and five, if a Writing kit is still in the current deck after claims, the highest eligible favourite-room roll of 4+ finds it. Ties use resident order. The author needs space, a speciality below III and no pending book or kit. Watch for the publication and decide whether to collect it before the next phase. This automatic publication alone earns no household bonus.
+
+Every story has a second ending worth 20 extra points. Win with the named guest at the destination and the guest at level II or higher in the hero’s speciality. For Clara’s duet, Alice needs Performance II in the Gallery. You can prepare a second book and carry two invitations. All qualities qualify. When multiple unworn objects qualify, the best quality counts.
+
+### Planning a journey
+
+An invited guest carrying a crafted item or having learned a level II or III skill this cycle can travel three doors on a 4–6. A Personal note on the destination keeps that resident moving even on a 1. The invitation and note must name the same resident and room. Good Fortune affects room checks only. Movement happens before claims, so a book picked up this turn can help starting next turn.
+
+Playback starts in **Highlights**. This keeps the goal resident’s journey and decisions about cards, skipping empty rooms, other walks and safe checks. Switch to **All events** for the full sequence. Pause and Step always advances one event. Open the expandable dice list in the recap for every room roll.
+
+A Keeper’s Ribbon can protect an existing possession or a loose object in your room. Place the object, then apply the ribbon before ending the turn. The winning claimant gets the protection. It changes neither the odds nor the order. Picking it back up as the traveller or rewinding ends the protection.
+
+### Free practice
+
+In any walkthrough, open a room, a card or the gold step and choose **Try my own moves**. Spend actions freely, resolve the decade or try a second ending. **Resume guided step** restores the exact checkpoint, including your hand and Undo history. Practice never replaces a normal game.
+
+For new deals the household bonus requires three different residents to learn a new skill level, publish from a kit provided by the traveller or make an object. A claim by itself scores nothing. Each contribution can happen in any of the three cycles. Existing deals keep the earlier claim credit.
+
+Use **Suggest** in Trim to preview several discards at once. Suggestions favour crafted cards, recipe supplies, invitations, ribbons, notes and kits. Adjust any selection and then confirm. The goal sheet shows the optional guest’s location and skill, and tapping the bonus opens the relevant book. Expand **Score breakdown** on the last screen for the details.
 
 # Classic edition
 
@@ -122,29 +150,3 @@ Three slots are shared across the room’s history. An hourglass in a slot marks
 A protected edition stays unique even if it goes to the Courtyard. Make room in your hand and collect the edition there. If a Market day moved it into the supply deck, more purchases will reveal it. The notebook cannot duplicate it.
 
 At the end of resolution, the summary covers the whole house. During a replay the board and resident sheets reflect the rooms you have already watched. You can check the final score again without changing a roll. Only victories set a personal best for the deal. A loss shows the bonus and unused-action points you earned, plus a suggestion for your next attempt.
-
-### Hand review
-
-When you have more than seven cards, **Trim** opens a checklist. Select multiple cards and discard them for free. One Undo restores that whole selection. Crafted cards leave play when discarded. In normal play, use Exchange directly from the action bar to choose replacements from this decade. The recap shows the goal resident’s movement and remaining distance even when you skip playback.
-
-## Workshop stories
-
-For a new deal, the Clockwork bird needs a Tuned chime, the Enchanted violin uses Gold filigree and the Rare white rose uses Pressed flowers. Make these parts with a qualified resident. Collect the part in their favourite room and carry it across the rewind. Games already in progress can also use the original material. If a maker claims their own creation directly from the room where they left it, that item is safe during this first pickup phase. Taking it and placing it again removes this protection.
-
-On turns four and five, if a Writing kit is still in the current deck after claims, the highest eligible favourite-room roll of 4+ finds it. Ties use resident order. The author needs space, a speciality below III and no pending book or kit. Watch for the publication and decide whether to collect it before the next phase. This automatic publication alone earns no household bonus.
-
-Every story has a second ending worth 20 extra points. Win with the named guest at the destination and the guest at level II or higher in the hero’s speciality. For Clara’s duet, Alice needs Performance II in the Gallery. You can prepare a second book and carry two invitations. All qualities qualify. When multiple unworn objects qualify, the best quality counts.
-
-### Planning a journey
-
-An invited guest carrying a crafted item or having learned a level II or III skill this cycle can travel three doors on a 4–6. A Personal note on the destination keeps that resident moving even on a 1. The invitation and note must name the same resident and room. Good Fortune affects room checks only. Movement happens before claims, so a book picked up this turn can help starting next turn.
-
-Playback starts in **Highlights**. This keeps the goal resident’s journey and decisions about cards, skipping empty rooms, other walks and safe checks. Switch to **All events** for the full sequence. Pause and Step always advances one event. Open the expandable dice list in the recap for every room roll.
-
-A Keeper’s Ribbon can protect an existing possession or a loose object in your room. Place the object, then apply the ribbon before ending the turn. The winning claimant gets the protection. It changes neither the odds nor the order. Picking it back up as the traveller or rewinding ends the protection.
-
-### Free practice
-
-In any walkthrough, open a room, a card or the gold step and choose **Try my own moves**. Spend actions freely, resolve the decade or try a second ending. **Resume guided step** restores the exact checkpoint, including your hand and Undo history. Practice never replaces a normal game.
-
-For new deals the household bonus requires three different residents to learn a new skill level, publish from a kit provided by the traveller or make an object. A claim by itself scores nothing. Each contribution can happen in any of the three cycles. Existing deals keep the earlier claim credit.

@@ -338,3 +338,20 @@ test("try a different practice move, reload and restore the exact tutorial step"
   expect(await banner.innerText()).toBe(expected);
   await expect(page.locator("[aria-current=step]:visible")).toHaveCount(1);
 });
+test("hand suggestions are only applied after explicit confirmation", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".v-offer").first().click();
+  for (let n = 0; n < 2; n++) {
+    await page.locator(".v-commit .v-bright").click();
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
+    await page.getByRole("button", { name: /Continue/ }).click();
+  }
+  await page.locator(".v-excess").click();
+  await page.getByRole("button", { name: /Suggest 2/ }).click();
+  await expect(page.locator(".v-card")).toHaveCount(9);
+  await expect(page.locator(".v-trim [aria-pressed=true]")).toHaveCount(2);
+  await page.getByRole("button", { name: /Discard 2 cards/ }).click();
+  await expect(page.locator(".v-card")).toHaveCount(7);
+});

@@ -3078,3 +3078,14 @@
   font-size: 13px;
   line-height: 1.3;
 }
+.v-breakdown summary {
+  color: var(--brass);
+  padding-block: 9px;
+  cursor: pointer;
+}
+.v-budget button.v-excess {
+  color: #392a11;
+  background: #ffcf81;
+  font-weight: 800;
+  text-decoration: none;
+}
