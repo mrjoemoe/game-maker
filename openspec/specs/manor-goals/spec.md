@@ -1,7 +1,7 @@
 # manor-goals Specification
 
 ## Purpose
-TBD - created by archiving change deal-manor-goals. Update Purpose after archive.
+Define the default solo game where a traveller changes three decades of resident decisions to fulfil a chosen story goal.
 ## Requirements
 ### Requirement: Solo deal
 The default game SHALL offer three distinct attainable goals from 48 and score possession and location after nine alternating player and resident phases.
@@ -41,4 +41,3 @@ The project SHALL exercise all goals, diverse policies and touch play.
 #### Scenario: Test campaign
 - **WHEN** running the balance suite
 - **THEN** report reproducible metrics across at least 10000 deals and detect illegal state
-
