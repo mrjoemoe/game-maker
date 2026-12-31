@@ -6,6 +6,7 @@ import {random,path} from '../src/game'
 import {goals,plans,base,kind,decks} from '../src/manor/catalog'
 import {playable} from '../src/manor/guide'
 import {start,goal,at,items,perform,outcome,roomCards,issue,targets,steps,level,publications,odds,project,type Action,type Game} from '../src/manor/rules'
+const physical=new Set(decks.flat())
 const seed=Number(process.argv[2]??360)
 const strategies=['Random','Beginner','Collector','Teacher','Manipulator','Craftsman','Planner']
 const seats=[0,1,2,3,4,5]
@@ -13,7 +14,7 @@ function check(g:Game){
  const ids=[...g.hand,...g.table.map(x=>x.id),...g.items.map(x=>x.id),...g.effects.map(x=>x.id),...g.piles.flat(),...g.players.flatMap(p=>p.abilities)]
  assert.equal(new Set(ids).size,ids.length,'Duplicate physical card')
  assert.ok(g.hand.length<=5&&g.plays>=0&&g.doors>=0&&g.turn<=9)
- assert.equal(ids.filter(k=>decks.some(d=>d.includes(k))).length,90,'Every draw card must have one owner')
+ assert.equal(ids.filter(k=>physical.has(k)).length,90,'Every draw card must have one owner')
  assert.ok(g.places.flat().every(i=>!!rooms[i]))
  assert.ok(rooms.every((_,i)=>roomCards(g,i).length<=3))
  for(const w of seats){

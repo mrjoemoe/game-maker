@@ -270,3 +270,12 @@
 @keyframes v-arrive{from{transform:translateY(-7px) scale(.75);opacity:.4}to{transform:none;opacity:1}}
 .v-playback .v-row:first-child{flex:1}.v-playback .v-row.v-center{flex:none}
 @media(max-width:1000px) and (orientation:portrait){.v-playback>.v-row:first-child{flex:0 0 100%}}
+.v-publication{position:absolute;left:6%;bottom:26%;background:#703e85;border:1px solid #fff0bf;color:#fff0bf;border-radius:4px;padding:2px}
+@media(max-width:700px){
+ .v-card b{font-size:clamp(10.5px,3vw,16px);letter-spacing:-.02em}
+ .v-playback{align-items:flex-start}.v-playback>.v-row:first-child{min-height:76px}
+}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:530px){
+ .v-playback{display:grid;grid-template-columns:1fr auto;min-height:86px}
+ .v-playback .v-row.v-center{justify-self:end}
+}

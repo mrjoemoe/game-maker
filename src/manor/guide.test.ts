@@ -47,3 +47,8 @@ it('uses level II projects to teach collaboration without an unnecessary second 
  expect(d.steps.filter(s=>s.action.op==='take')).toHaveLength(1)
  expect(d.steps.some(s=>s.action.op==='play'&&s.action.who!==0)).toBe(true)
 })
+import {actionMatches} from './guide'
+it('keeps the correct publishing subject in a guided game',()=>{
+ const kit=guided(0).steps.find(s=>s.action.id?.startsWith('kit:'))!.action
+ expect(actionMatches(kit,{...kit,skill:1})).toBe(false)
+})

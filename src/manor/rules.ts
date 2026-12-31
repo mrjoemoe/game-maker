@@ -1,6 +1,6 @@
 import {rooms,names,homes,affinity,eras} from '../content'
 import {path,random,die} from '../game'
-import {base,kind,decks,plans,skills,goals,abilities,source,label,playerEffects,npcEffects} from './catalog'
+import {base,kind,decks,plans,skills,goals,abilities,source,label,npcEffects} from './catalog'
 export type Item={id:string,quality:number,protected:boolean,requires:string[]}
 type Acquisition={id:string,room:number,who:number,skill:number}
 type Effect={id:string,who:number,room:number,era:number,until:number}
@@ -157,7 +157,7 @@ export function perform(g:Game,a:Action):boolean{
  else if(k==='quick'){g.quick=r;g.plays+=2}
  else if(k==='passage')g.passage=true
  else if(k==='steal')take(extra)
- else if(k==='foresight'){const p=g.piles[e];p.splice(p.indexOf(extra),1);p.unshift(extra)}
+ else if(k==='foresight'){const p=g.piles[e];p.splice(p.indexOf(extra),1);g.hand.push(extra);g.drawn++}
  else if(k==='resource'||k==='unlock'){
   if(k==='resource')recycle(g,g.hand.pop()!)
   const pile=g.piles[source(extra)];pile.splice(pile.indexOf(extra),1);g.hand.push(extra)

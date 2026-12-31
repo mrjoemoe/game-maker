@@ -1,4 +1,4 @@
-import {BookOpen,Shirt,Feather,Music,Hammer,Home,Glasses,Sprout,Landmark,DraftingCompass,Ticket,KeyRound,ScrollText,Diamond,Flower2,BookMarked,Bird,Telescope,Guitar,Footprints,Paintbrush,Shell,Crown,Origami,Apple,Heart,Frame,Mail,Clock,Settings,Lightbulb,Dices,Package,Hourglass,UserRoundCog,Shield,NotebookPen} from 'lucide-react'
+import {BookOpen,Shirt,Feather,Music,Hammer,Home,Glasses,Sprout,Landmark,KeyRound,ScrollText,Diamond,Flower2,BookMarked,Bird,Telescope,Guitar,Footprints,Shell,Crown,Origami,Apple,Frame,Mail,Settings,Lightbulb,Package,Hourglass,UserRoundCog,Shield,NotebookPen} from 'lucide-react'
 import {base,kind,plans} from './catalog'
 import {homes} from '../content'
 import {colors} from './catalog'

@@ -1,8 +1,8 @@
 import {useState} from 'react'
-import {BookOpen,Search,ChevronRight,Check,Target} from 'lucide-react'
+import {Search,ChevronRight,Check,Target} from 'lucide-react'
 import {homes,names,rooms,eras,roman} from '../content'
-import {base,label,info,skillCards,kind,decks,plans,goals,skills,goalText,colors,source} from './catalog'
-import {goal,person,level,items,project,needs,odds,percent,era,type Game,type Action} from './rules'
+import {base,label,info,skillCards,kind,decks,plans,goals,skills,goalText,colors} from './catalog'
+import {goal,needs,odds,percent,type Game} from './rules'
 import {SymbolCard,tint} from './Art'
 const collection=[
  ...decks.flatMap((deck,e)=>deck.map(k=>({name:label(k),id:k,type:kind(k),text:info(k),era:eras[e],pi:plans.findIndex(p=>p.id===base(k)),w:-1}))),

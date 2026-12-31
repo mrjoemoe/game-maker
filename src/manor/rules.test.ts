@@ -14,7 +14,7 @@ it('plays at the origin, cannot repeat it and refuses a fourth door',()=>{
  expect(perform(g,{op:'walk',room:2})).toBe(false)
  expect([at(g),g.plays,g.doors]).toEqual([5,2,1])
 })
-import {resolve,level,items} from './rules'
+import {resolve,level} from './rules'
 it('teaches one reader at a distance, resolves twelve rooms and clears all loose objects',()=>{
  const g=start()
  g.places[0][0]=11
@@ -27,8 +27,8 @@ it('teaches one reader at a distance, resolves twelve rooms and clears all loose
  expect(g.hand).toHaveLength(5)
 })
 import {guided} from './guide'
-import {base,decks} from './catalog'
-import {issue,project,odds,era,outcome} from './rules'
+import {base} from './catalog'
+import {issue,project} from './rules'
 it('explains a scheduled Future project when returning to the Past',()=>{
  const g=start()
  resolve(g);resolve(g)
@@ -79,4 +79,14 @@ it('replays the pre-claim board and updates the mat at the event, without changi
  expect(level(learned,0,0)).toBe(1)
  expect(learned.table).toHaveLength(0)
  expect(JSON.stringify(g)).toEqual(before)
+})
+it('lets Foresight replace itself immediately even on the last visit to a decade',()=>{
+ const g=start()
+ const pile=g.piles[1]
+ const id=pile.splice(pile.findIndex(k=>base(k)==='foresight'),1)[0]
+ g.hand.push(id);g.piles[0].push(g.hand.shift()!)
+ const card=g.piles[0][2]
+ expect(perform(g,{op:'play',id,extra:card})).toBe(true)
+ expect(g.hand).toContain(card)
+ expect(g.hand.length).toBe(5)
 })

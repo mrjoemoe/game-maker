@@ -1,7 +1,7 @@
 import {names,rooms,homes} from '../content'
 import {path} from '../game'
 import {base,label,goals,skills} from './catalog'
-import {at,perform,neighbors,outcome,shuffle,start,publications,items,type Action,type Game} from './rules'
+import {at,perform,neighbors,outcome,shuffle,start,publications,items,type Action} from './rules'
 export type Step={turn:number,action:Action,title:string,why:string,from:number}
 export type Deal={id:number,seed:number,guest:number,steps:Step[]}
 export function route(id:number,seed:number,guest=-1):Deal|undefined{
@@ -108,7 +108,7 @@ export function offer(seed:number){
  return shuffle([0,1,2,3,4,5],seed,951).slice(0,3).map((w,i)=>playable(w*8+shuffle([0,1,2,3,4,5,6,7],seed,32+i)[0],seed+i*6000))
 }
 export function actionMatches(a:Action,b:Action){
- return a.op===b.op&&a.id===b.id&&a.room===b.room&&a.who===b.who&&a.extra===b.extra
+ return a.op===b.op&&a.id===b.id&&a.room===b.room&&a.who===b.who&&a.extra===b.extra&&(a.skill??a.who)===(b.skill??b.who)
 }
 export function guided(i:number){
  return playable([0,9,41,11][i],416,[ -1,-1,4,2][i])
