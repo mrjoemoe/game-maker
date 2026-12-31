@@ -10,7 +10,7 @@ test.use({
 test("read every step, practice separately, undo, resume and return to the original save", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic");
   const tap = (id: string) => page.getByTestId(id).tap();
   await tap("room8");
   await tap("go:8");
@@ -64,7 +64,7 @@ for (const [mission, slug] of [
   test(
     "complete " + slug + " using only highlighted steps",
     async ({ page }) => {
-      await page.goto("/#walkthrough/" + slug);
+      await page.goto("/?classic#walkthrough/" + slug);
       const next = page.locator('main [aria-current="step"]');
       let n = 0;
       for (const [i, moves] of solutions[mission].entries()) {

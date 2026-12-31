@@ -10,7 +10,7 @@ test.use({
 test("iPhone board and tap targets stay clear of the hand", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic");
   await page.getByTestId("room4").waitFor();
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [
@@ -51,7 +51,7 @@ test("iPhone board and tap targets stay clear of the hand", async ({
 test("tap to inspect and clear resident checks, then finish nine turns", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic");
   await page.locator(".person").first().tap();
   await page.getByRole("button", { name: "Show odds on the board" }).tap();
   await expect(page.locator(".map .check")).toHaveCount(12);

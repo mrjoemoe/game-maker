@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { pathToFileURL } from "node:url";
 test("standalone file runs entirely offline", async ({ page, context }) => {
   await context.setOffline(true);
-  await page.goto(pathToFileURL("dist/The-Thirteenth-Bell.html").href);
+  await page.goto(pathToFileURL("dist/The-Thirteenth-Bell.html").href + "?classic");
   await page.getByTestId("room4").click();
   await page.getByTestId("go:4").click();
   await page.getByTestId("cardprimer").click();

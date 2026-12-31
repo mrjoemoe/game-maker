@@ -5,7 +5,7 @@ for (const [i, route] of solutions.entries())
   test("solve " + missions[i].title, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
-    await page.goto("/");
+    await page.goto("/?classic");
     await expect(
       page.getByText("Grand Hall", { exact: true }).first(),
     ).toBeVisible({ timeout: 2000 });
@@ -41,7 +41,7 @@ for (const [i, route] of solutions.entries())
 test("hand and actions remain visible across screen sizes", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic");
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [
     [1920, 1080],
@@ -68,7 +68,7 @@ test("hand and actions remain visible across screen sizes", async ({
 test("inspect eras, undo, step through and replay the house", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic");
   await page
     .getByRole("button", { name: /Future.*1905/ })
     .first()
@@ -94,7 +94,7 @@ test("inspect eras, undo, step through and replay the house", async ({
 test("hover reveals movement cost and keyboard opens the rules", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic");
   await page.getByTestId("room4").hover();
   await expect(page.getByRole("tooltip")).toContainText("1 action to walk");
   await page.keyboard.press("Escape");

@@ -1,0 +1,57 @@
+import {test,expect,Page} from '@playwright/test'
+import {pathToFileURL} from 'node:url'
+import {guides} from '../src/manor/catalog'
+test('offers three goals and a complete card collection',async({page})=>{
+ await page.goto('/')
+ await expect(page.locator('.v-offer')).toHaveCount(3,{timeout:1600})
+ await page.getByRole('button',{name:'Card library'}).first().click()
+ await expect(page.locator('.v-catalogue button')).toHaveCount(180)
+ await page.keyboard.press('Escape')
+ await page.locator('.v-offer').first().click()
+ await expect(page.locator('.v-room')).toHaveCount(12)
+ await expect(page.locator('.v-card')).toHaveCount(5)
+ await page.getByText('Shared mat',{exact:true}).click()
+ await expect(page.locator('dialog td')).toHaveCount(72)
+})
+async function followGuide(page:Page){
+ let rounds=0
+ for(let i=0;i<60;i++){
+ const next=page.locator('[aria-current="step"]:visible')
+ await expect(next).toHaveCount(1,{timeout:1800})
+ const role=await next.innerText()
+ await next.click()
+ if(role.includes('End turn')){
+  rounds++
+  await page.getByRole('button',{name:'Skip',exact:true}).click()
+  if(rounds===9)break
+  await page.getByRole('button',{name:/Continue/}).click()
+  if(rounds===4)await page.reload()
+ }else{
+  const action=page.locator('dialog [aria-current="step"]')
+  await expect(action).toBeEnabled({timeout:1800})
+  await action.click()
+ }
+ }
+ await expect(page.locator('dialog')).toContainText('History restored')
+ expect(rounds).toBe(9)
+}
+for(const [i,guide] of guides.entries())test('finish '+guide.slug+' on a phone and reload halfway',async({page})=>{
+ await page.setViewportSize({width:390,height:664})
+ await page.goto('/#walkthrough/'+guide.slug)
+ await followGuide(page)
+})
+test('offline story, undo, return to original save and inspect odds',async({page,context})=>{
+ await context.setOffline(true)
+ await page.goto(pathToFileURL('dist/The-Thirteenth-Bell.html').href)
+ await page.locator('.v-offer').first().click()
+ const story=await page.locator('.v-right h2').innerText()
+ await page.locator('[data-room="4"]').click()
+ await page.getByText('Walk to Library',{exact:true}).click()
+ await page.getByRole('button',{name:'Undo'}).click()
+ await expect(page.locator('[data-room="5"]')).toHaveClass(/v-here/)
+ await page.getByText('Walkthrough',{exact:true}).click()
+ await page.locator('dialog .v-choice').first().click()
+ await page.getByRole('button',{name:'Game menu'}).click()
+ await page.getByText('Return to my game').click()
+ await expect(page.locator('.v-right h2')).toHaveText(story)
+})

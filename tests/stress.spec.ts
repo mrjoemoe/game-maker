@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { solutions } from "../src/routes";
 async function deal(page: Page, seed: number, mission = 0) {
-  await page.goto("/");
+  await page.goto("/?classic");
   await page.getByTestId("games").click();
   await page.getByTestId("mission" + mission).click();
   await page.locator("input").fill(String(seed));
