@@ -66,3 +66,47 @@ Deal 23 now prioritises the invitation when four actions cannot cover both setup
 I also opened the portable HTML file directly and finished the three recovery routes on deals 617, 87 and 23. Scores and replay outcomes matched the site. That brings the journal to **39 completed browser games**, excluding the automated regression suite and the separate rules simulation.
 
 One regression run timed out waiting two seconds for the first board during a simultaneous Docker build. The unchanged suite passed on a separate run. The lasting tests cover the missed placements, loss and retry, full-hand rewrite, room playback, publication warnings and late invitations. Clues are local suggestions. They do not search every possible nine-turn strategy.
+
+# Goal edition · December 2026
+
+## Starting observations
+
+The previous edition's mobile Dress guide finished at 161. A tablet garden run scored 184 and a desktop inventor scored 185. All six residents could learn at once, location and room odds were easy to confuse, and the last few turns often involved waiting. The redesign makes learning personal, separates movement and acquisition, introduces a retention risk and shows who is working on which project.
+
+## Independent browser sessions
+
+Three independent agents each played three full nine-turn sessions with visible browser controls. They recorded their intended outcome and approach before moving. These are simulated player reviews, not human research.
+
+| Session | Purpose and result | Change or observation |
+| --- | --- | --- |
+| 390×664 introductory Dress | Help Alice debut her work, 137 | Navigation covered End turn. Removed the overlap and verified the control in the viewport. Added the goal before the first action. |
+| Desktop Unexpected Harvest 886593 | Get winter fruit to the kitchen, 156 | Retention rewarded holding materials. Earlier Future project could look missing when inspecting the Present. |
+| Tablet Kitchen Ballet 389457 | Help Clara keep her promise to the staff, 135 | Curiosity raised the claim to 100%. The banner now explains separate checks. Added quality and an actual story ending. |
+| Landscape Bell 421 | Unite Edmund and Clara with the bird, 156 | Moved instructions above the board, named the guest, clarified the outstanding tool roll. |
+| Portrait Bell 421 | Repeat the same deal, 156 | Verified stable result and fixed the needless exchange instruction when space is available. |
+| Desktop Flowers at Night 499973 | Protect an orchid through a failed attempt, 156 | The turn 6 failure correctly scheduled the turn 9 retry. Undo, repeated placement, reload and preview checked. |
+| Desktop Midnight Dress 508623 | Test automatic wear and long-distance invitations, 155 | Clarified which residents count for the three-person bonus and estimated travel time. |
+| Tablet An Open Exhibition 905126 | Rebuild the manor, 172 | Thomas produced a perfect model early. Protecting it mattered at the end. |
+| Tablet Unexpected Harvest 922427 | Accelerate learning via Private Tutor, 139 | Henry succeeded on retry. Corrected Foresight to draw immediately and labelled the recipe era. |
+
+The second pass revealed no blocking issue. Two runs per agent finished. On a five-point scale the mobile guide scored 4 for clarity and motivation and 5 for feedback, with only 2 for choice in a prescribed route. The strategy retest scored 4 for clarity, motivation, choices, discovery, feedback and pacing and 3 for depth and replay. The two exploration games both scored 4 for motivation and replay. Pacing was 3 for the guided test and exhibition. Autoplay now skips empty room announcements. The individual dice remain in History. Guided routes constrain choices intentionally. Open play still has room for more recipe variety and late-turn dilemmas.
+
+## Reproducible balance checks
+
+Run `npm run balance` after the browser tests. The initial campaign seed is 360. The runner plays 30 instances per policy and goal, checking ownership of all 90 physical draw cards, hand capacity, resident and room limits, legal movement, empty rooms after resolution and reference completions. It saves raw game rows and per-goal and per-policy aggregates to `test-results/balance.json`. The test suite also includes property-based samples and independent four-story action replays.
+
+| Policy | Games | Wins |
+| --- | ---: | ---: |
+| Random legal moves | 1440 | 0% |
+| Beginner following on-screen hints with different tool placement | 1440 | 88.2% |
+| Collector | 1440 | 41.0% |
+| Teacher | 1440 | 70.0% |
+| Manipulator | 1440 | 53.1% |
+| Craftsman | 1440 | 49.5% |
+| Planner following the verified solution | 1440 | 100% |
+
+The reference policy measures whether offered deals have a winning line. It is intentionally advantaged. The guided beginner rate exceeds the tentative 65–85% target, retained for accessibility. The independent teacher policy is a useful comparison. Crafter runs averaged 1.035 empty turns against a target of at most one. These results are policy-dependent and do not estimate the win rate of human players.
+
+## Devices
+
+Automated Chromium tests cover normal and practice saves, phone navigation, interactive guides, step highlighting, replay, responsive layout and offline play. Mobile WebKit runs use touch with 390×664, 375×548, 844×330 and 430×740 viewports. Each run uses the ordinary guided moves, pause, step, skip and reload. No physical iPhone was available.

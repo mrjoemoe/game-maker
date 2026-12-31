@@ -1,28 +1,28 @@
-# The Thirteenth Bell
+# The Thirteenth Bell · Blackwood Manor
 
-A solo tabletop mystery in Blackwood Manor. Change three generations of history in nine turns. Read [the rules](RULEBOOK.md) or use Rules and the lightbulb in the game.
+A solo strategy game played across 1885, 1895 and 1905. Pick one of three goals, move your hourglass through the house and help the right resident make or collect an object in time for the ninth turn. [Read the rulebook](RULEBOOK.md) or use the in-game menu.
 
 ## Play
 
-Run `./dev.sh up` and open [the local game](http://127.0.0.1:5173/). Use `./dev.sh down` to stop it. Set HOST_PORT to select a different loopback port. The container serves static files only.
+Start with `./dev.sh up` and open [the local board](http://127.0.0.1:5173/). On a phone connected to the same tailnet, use [the private HTTPS game](https://homelab-main.tail0efb25.ts.net:8448/). For offline play, open the built `dist/The-Thirteenth-Bell.html`. The app embeds the illustrations, fonts and rules in that file.
 
-For a portable copy, run `npm ci` and `npm run build` with Node 22. Open `dist/The-Thirteenth-Bell.html` directly in a modern browser. All code, fonts and art are embedded. Browser file storage policies vary. Use the local site for reliable resume. Saves and personal bests belong to that browser and origin.
+Select **Tutorial · Alice’s Midnight Dress** or open **Walkthroughs** from the menu. Each of the four guided games uses the same rules as normal play and keeps an independent save. The room, card or control outlined in gold is the next step. A normal game also offers optional hints through the compass below the board. Use the same browser and origin to resume. Private browsing and file URLs may limit storage.
 
-## Guided practice
+| Walkthrough | What it teaches |
+| --- | --- |
+| [The Midnight Dress](https://homelab-main.tail0efb25.ts.net:8448/#walkthrough/dress) | Bring Alice's discoveries back in time and equip her dress |
+| [The Library That Never Burned](https://homelab-main.tail0efb25.ts.net:8448/#walkthrough/library) | Have Edmund build a safe projector and cross the house |
+| [A Garden of Secrets](https://homelab-main.tail0efb25.ts.net:8448/#walkthrough/garden) | Coordinate Henry and Margaret for a gift |
+| [The Thirteenth Bell](https://homelab-main.tail0efb25.ts.net:8448/#walkthrough/bell) | Teach three residents and reunite two of them |
 
-Choose **Walkthrough** below the board or in Rules for a numbered guide to the current mystery. Choose **Play along** to practise. The interactive guide uses the same actions and scoring as the regular game. Each mystery has a separate practice save. Append `#walkthrough/dress`, `#walkthrough/library`, `#walkthrough/garden` or `#walkthrough/bell` to the game URL to open a walkthrough directly.
+The previous edition and its saved games are available through **Game menu → Open the classic edition** or by appending `?classic` to the base URL. It retains its own four-action rules and test suite.
 
-## Play on iPhone
+## Verification
 
-Connect Tailscale on the phone and open the HTTPS address shown by `tailscale serve status` for port 8448 in Safari. Use the same address and browser each time to resume. The phone has its own save. In portrait, scroll down on short screens for residents and goals. Rotate the phone to put the hand beside the board. Tap a resident to see skills and room odds, then tap the odds label to clear them.
+Run `npm ci`, `npm test`, `npm run build`, `npm run e2e` and `npm run balance`. Install Chromium once with `npx playwright install chromium --only-shell` when needed. The browser tests start their own server on loopback port 4174. The balance command writes per-goal, per-strategy and per-deal metrics to `test-results/balance.json`. Pass another integer seed with `npm run balance -- 916`. Run it after the browser tests, which clear the output folder. See [the journal](PLAYTEST.md) for playthroughs, limitations and results.
 
-The game runs on loopback. This host uses a dedicated private [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) route. To restore the route if it is missing, first confirm port 8448 is free and the game is running on 5173. Run `tailscale serve --bg --https=8448 http://127.0.0.1:5173`. To remove only this route run `tailscale serve --https=8448 off`. Remove the route before reusing the origin port for another application or a development server.
+The current edition lives in `src/manor`. The deterministic resolver produces events and mat snapshots. Guided and free play call the same actions. The project is local-only. There are no accounts, external art requests or multiplayer server. The goal edition keeps player turn ownership separate from shared resident state. The old platform is preserved at 3983540.
 
-## Development
+## Hosting
 
-- Run `npm ci` and `npm run dev` with the container stopped.
-- Run `npm test` for the rules and deterministic solutions.
-- Install Chromium with `npx playwright install chromium --only-shell`. Run `npm run e2e` to build, finish each scenario, check the portable file offline and capture six viewport sizes in test-results.
-- Rules are pure transitions in src/game.ts. The catalogue lives in src/content.ts. The walkthrough and browser tests share reference routes. Playback uses snapshots of the actual rolls. The game holds an active player and player list for future expansion. Multiplayer, accounts and servers are outside this release.
-
-The old platform is preserved at revision 3983540. No old prototypes or reference submodules are required to play. Character, hand and supply drawings use SVG with Lucide icons. The original mansion and card-back decorations were generated for this game. The bundled fonts are Alegreya and DM Sans via Fontsource.
+The container binds to loopback only. This host uses the existing Tailscale Serve handler on HTTPS port 8448 forwarding to 127.0.0.1:5173. Inspect it with `tailscale serve status`. The portable HTML and private site are both built from the same source.

@@ -1382,12 +1382,18 @@ function App({ practice }: { practice: number }) {
     </>
   );
 }
-import {Manor} from "./manor/Manor";
+import { Manor } from "./manor/Manor";
 import "./manor/manor.css";
 const root = createRoot(document.getElementById("root")!);
 function renderGame() {
   const practice = guideLinks.indexOf(location.hash);
-  root.render(new URLSearchParams(location.search).has("classic") ? <App key={practice} practice={practice} /> : <Manor key={practice} practice={practice}/>);
+  root.render(
+    new URLSearchParams(location.search).has("classic") ? (
+      <App key={practice} practice={practice} />
+    ) : (
+      <Manor key={practice} practice={practice} />
+    ),
+  );
 }
 window.addEventListener("hashchange", renderGame);
 renderGame();
