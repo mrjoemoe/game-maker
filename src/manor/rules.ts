@@ -7,8 +7,10 @@ type Effect={id:string,who:number,room:number,era:number,until:number}
 type Learning={id:string,era:number,who:number,skill:number,level:number,room:number,turn:number}
 type Ownership=Item & {who:number,era:number,worn:boolean}
 type Project={plan:number,room:number,era:number,who:number}
-export type Frame={title:string,text:string,room?:number,who?:number,roll?:number,places:number[],object?:string,phase:string}
-export type Report={turn:number,frames:Frame[],rolls:number[],changes:string[],drawn:number,played:number}
+type MatSnapshot={items:Ownership[],lessons:Learning[],projects:Project[],effects:Effect[],table:Acquisition[]}
+type Scene={room:number,hand:string[],doors:number,plays:number,abilities:string[],piles:string[][]}
+export type Frame={mats?:MatSnapshot,title:string,text:string,room?:number,who?:number,roll?:number,places:number[],object?:string,phase:string}
+export type Report={scene:Scene,turn:number,frames:Frame[],rolls:number[],changes:string[],drawn:number,played:number}
 export type Action={op:'walk'|'play'|'take'|'project'|'redraw'|'rewrite'|'drop'|'end',room?:number,who?:number,id?:string,extra?:string,skill?:number}
 export type Game=ReturnType<typeof start>
 export const era=(g:Game)=>(g.turn-1)%3
@@ -208,8 +210,13 @@ export const quality=(n:number)=>n===1?'Failed':n<=3?'Imperfect':n===6?'Perfect'
 export function resolve(g:Game){
  if(g.done)return
  const e=era(g),t=g.turn,places=g.places[e],rolls=rooms.map((_,i)=>die(g.seed,t,i)),frames:Frame[]=[],changes:string[]=[]
+ const scene={room:at(g),hand:g.hand.slice(),doors:g.doors,plays:g.plays,abilities:g.players[g.active].abilities.slice(),piles:g.piles.map(p=>p.slice())}
+ const cleared=new Set<string>()
  const report=(phase:string,title:string,text:string,who?:number,room?:number,roll?:number,object?:string)=>{
-  frames.push({phase,title,text,who,room,roll,object,places:[...places]})
+  if(object&&['Claim','Study'].includes(phase))cleared.add(object)
+  const changed=!frames.length||['Study','Publication','Claim','Craft','Loss','Cleanup'].includes(phase)
+  const mats=changed?{items:g.items.map(i=>({...i})),lessons:g.lessons.slice(),projects:g.projects.slice(),effects:g.effects.slice(),table:phase==='Cleanup'?[]:g.table.filter(c=>!cleared.has(c.id))}:undefined
+  frames.push({phase,title,text,who,room,roll,object,places:[...places],mats})
   if(phase!=='Movement'&&phase!=='Room dice'&&phase!=='Kept')changes.push(title)
  }
  const acted=new Set<number>(),claimed=new Set<number>(),retry=new Set<number>()
@@ -257,6 +264,7 @@ export function resolve(g:Game){
      }else{
       const book='lesson'+skill+(now+1)+':book:'+w+':'+t
       gain(w,book,g.lessons.filter(l=>l.era<=e&&l.who===w&&l.skill===skill).map(l=>l.id))
+      cleared.add(id)
       report('Publication',names[w]+' wrote '+label(book),'Collect in the '+rooms[homes[w]]+' in the Future.',w,r,n,book)
      }
     }
@@ -316,14 +324,15 @@ export function resolve(g:Game){
   const roll=die(g.seed,t,60+w)
   if(roll<=(effect(g,'forget',w)?2:1)&&risk.length){
    const item=risk[Math.floor(random(g.seed,t,79+w)*risk.length)]
+   g.items=g.items.filter(x=>x!==item)
    report('Loss',name+' lost '+label(item.id),'Dropped in the '+rooms[places[w]]+'. Protect important items with a ribbon.',w,places[w],roll,item.id)
-   g.items=g.items.filter(x=>x!==item);returned.push(label(item.id));recycle(g,item.id)
+   returned.push(label(item.id));recycle(g,item.id)
   }else report('Kept',name+' kept '+held.map(x=>label(x.id)).join(', '),risk.length?'No unprotected item lost.':'Protected from loss.',w,places[w],roll)
  })
  if(returned.length)report('Cleanup','Returned to supply',returned.join(', ')+'. Unclaimed cards leave every decade.')
  g.effects=g.effects.filter(x=>{if(x.until<=t){recycle(g,x.id);return false}return true})
  g.table=[];g.unused+=Math.max(0,3-g.used.length)
- g.history.push({turn:t,frames,rolls,changes,drawn:g.drawn,played:g.played})
+ g.history.push({scene,turn:t,frames,rolls,changes,drawn:g.drawn,played:g.played})
  if(t===9){g.done=true;return}
  if(e===2){
   g.last=''
@@ -331,4 +340,13 @@ export function resolve(g:Game){
   g.players[g.active].abilities=[]
  }
  g.turn++;g.used=[];g.picked=[];g.passage=false;g.quick=-1;g.plays=g.doors=3;g.swapped=false;g.drawn=g.played=0;draw(g)
+}
+export function replayState(g:Game,turn:number,index:number):Game{
+ const report=g.history[turn-1]
+ if(!report?.scene||!report.frames[index])return g
+ const {scene,frames}=report
+ const mats=frames.slice(0,index+1).findLast(f=>f.mats)?.mats
+ const players=g.players.map((p,i)=>i===g.active?{room:scene.room,abilities:scene.abilities}:p)
+ const places=g.places.map((p,e)=>e===(turn-1)%3?frames[index].places:p)
+ return {...g,...mats,turn,players,places,hand:scene.hand,doors:scene.doors,plays:scene.plays,piles:scene.piles}
 }

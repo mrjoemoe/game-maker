@@ -253,3 +253,20 @@
  .v-tabs{margin-top:4px}.v-tabs button{min-height:47px}
  .v-people .v-portrait{width:18px}.v-token{width:22px}
 }
+@media(max-width:1000px) and (orientation:landscape) and (max-height:530px){
+ .v-centre{grid-template-rows:auto auto 1fr;gap:5px}
+ .v-guide,.v-playback{grid-row:1;min-height:46px}
+ .v-layout{width:100%}
+ .v-bottom{width:100%;padding:6px;gap:6px}
+ .v-bottom .v-card{min-height:80px;gap:2px;padding-block:5px}
+ .v-room{min-height:clamp(57px,16svh,77px)}
+ .v-people .v-portrait{width:18px}.v-token{width:21px}
+ .v-room .v-art{height:41%}
+ .v-board{padding:6px;gap:5px}.v-room:before{right:-8px;width:7px}.v-room:after{height:7px;bottom:-8px}
+ .v-playback{flex-wrap:nowrap}.v-playback .v-dice,.v-playback .v-portrait{display:none}
+ .v-playback .v-btn{padding:3px}
+}
+.v-room .v-people .v-portrait,.v-room .v-slots svg,.v-finale .v-portrait{animation:v-arrive .3s cubic-bezier(.25,1.4,.55,1)}
+@keyframes v-arrive{from{transform:translateY(-7px) scale(.75);opacity:.4}to{transform:none;opacity:1}}
+.v-playback .v-row:first-child{flex:1}.v-playback .v-row.v-center{flex:none}
+@media(max-width:1000px) and (orientation:portrait){.v-playback>.v-row:first-child{flex:0 0 100%}}

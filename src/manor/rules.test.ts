@@ -67,3 +67,16 @@ it('provides a way to improve an imperfect crafted object without spending ingre
  expect(dress.quality).toBeGreaterThan(3)
  expect(g.items.filter(x=>base(x.id)==='dress')).toHaveLength(1)
 })
+import {replayState} from './rules'
+it('replays the pre-claim board and updates the mat at the event, without changing the saved Future',()=>{
+ const d=guided(0),g=start(d.id,d.seed)
+ d.steps.forEach(s=>perform(g,s.action))
+ const before=JSON.stringify(g)
+ const first=replayState(g,1,0)
+ expect(level(first,0,0)).toBe(0)
+ expect(first.table).toHaveLength(1)
+ const learned=replayState(g,1,g.history[0].frames.findIndex(f=>f.phase==='Study'))
+ expect(level(learned,0,0)).toBe(1)
+ expect(learned.table).toHaveLength(0)
+ expect(JSON.stringify(g)).toEqual(before)
+})

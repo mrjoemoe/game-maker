@@ -24,7 +24,7 @@ export function route(id:number,seed:number,guest=-1):Deal|undefined{
  function collect(n:number){
   walk(home,'The author’s favourite room is the pickup point for new editions.')
   const book=publications(g).find(x=>base(x.id)==='lesson'+w+n)
-  const extra=g.hand.find(k=>![plan.material,plan.tool,'invite','ribbon'].some(x=>base(k)===x))
+  const extra=g.hand.length<5?undefined:g.hand.find(k=>![plan.material,plan.tool,'invite','ribbon'].some(x=>base(k)===x))
   if(!book){ok=false;return}
   doIt({op:'take',id:book.id,extra},'Collect '+label(book.id),'Bring this copy back in your hand.'+(extra?' Return '+label(extra)+' to make space.':''))
  }

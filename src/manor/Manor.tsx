@@ -4,11 +4,11 @@ import {names,rooms,eras,years,homes,traits,affinity,roman} from '../content'
 import {path} from '../game'
 import {Face} from '../art'
 import {base,colors,epilogues,goals,goalText,guides,skills,plans,kind,info,label,source,abilities} from './catalog'
-import {at,goal,person,start,perform,items,project,effect,level,issue,steps,era,occupied,publications,roomCards,percent,odds,outcome,targets,intention,needs,quality,consequence,type Game,type Action} from './rules'
+import {at,goal,person,start,replayState,perform,items,project,effect,level,issue,steps,era,occupied,publications,roomCards,percent,odds,outcome,targets,intention,needs,quality,consequence,type Game,type Action} from './rules'
 import {guided,offer,actionMatches,type Deal} from './guide'
 import {SymbolCard,Vignette,tint,roomColor} from './Art'
 import {Library,OddsTable,Recipe} from './Library'
-type Save={deal:Deal,g:Game,moves:Action[],undo:Game[]}
+type Save={showHints?:boolean,deal:Deal,g:Game,moves:Action[],undo:Game[]}
 function begin(deal:Deal):Save{return {deal,g:start(deal.id,deal.seed,deal.guest),moves:[],undo:[]}}
 const practiceKey=(p:number)=>'blackwood-goals-v1-'+p
 function resume(p:number):Save|null{
@@ -51,22 +51,23 @@ export function Manor({practice}:{practice:number}){
  const [save,saveGame]=useState(()=>resume(practice)),[offers,dealMore]=useState(newOffers),[panel,show]=useState(''),[blocked,warn]=useState(false)
  const [who,select]=useState(0),[room,locate]=useState(0),[card,choose]=useState(''),[pi,pick]=useState(0),[extra,option]=useState(''),[subject,study]=useState(0)
  const [look,inspect]=useState(-1),[pin,follow]=useState(-1),[trace,watch]=useState(-1),[offset,seek]=useState(0),[paused,pause]=useState(false),[fast,speed]=useState(false)
- const [book,read]=useState(''),[assist,help]=useState(practice>=0)
- const {g,deal,moves,undo}=save??begin(offers[0])
+ const [book,read]=useState(''),[assist,help]=useState(practice>=0||!!save?.showHints)
+ const {g:live,deal,moves,undo}=save??begin(offers[0])
+ const g=trace>=0?replayState(live,trace+1,offset):live
  const active=era(g),m=goal(g),hero=person(g),here=at(g),self=g.players[g.active],result=outcome(g),guidedMode=practice>=0
  const now=trace>=0?trace%3:look<0?active:look,writing=now===active&&trace<0&&!g.done
  const script=deal.steps,matched=moves.every((a,i)=>script[i]&&actionMatches(a,script[i].action))
- const step=matched?script[moves.length]:undefined,next=assist?step?.action:undefined
+ const step=matched?script[moves.length]:undefined,next=assist&&trace<0?step?.action:undefined
  const report=g.history[trace],frame=report?.frames[offset],places=frame?.places??g.places[now]
  const title=panel==='room'?rooms[room]:panel==='resident'?names[who]:panel==='play'?label(card):titles[panel]
  const close=()=>{if(['map','resident','cell','deck'].includes(panel))inspect(-1);show('')}
  const [last,remember]=useState(-1)
  useEffect(()=>{
   if(!save)return
-  try{localStorage.setItem(practiceKey(practice),JSON.stringify(save))
-  if(!guidedMode&&result.win&&result.points>readBest(m.id))localStorage.setItem('manor-best-'+m.id,String(result.points))}
+  try{localStorage.setItem(practiceKey(practice),JSON.stringify({...save,showHints:assist}))
+  const final=outcome(live);if(!guidedMode&&final.win&&final.points>readBest(m.id))localStorage.setItem('manor-best-'+m.id,String(final.points))}
   catch{warn(true)}
- },[save])
+ },[save,assist])
  function launch(d:Deal){saveGame(begin(d));close();inspect(-1);follow(-1);watch(-1);help(guidedMode);window.scrollTo(0,0)}
  function guide(i:number){if(practice===i)launch(guided(i));else location.hash=guideURL(i)}
  function replay(i:number){close();watch(i);seek(0);pause(false);inspect(-1)}
@@ -76,19 +77,19 @@ export function Manor({practice}:{practice:number}){
  if(i>=report.frames.length)finish();else seek(i)}
  useEffect(()=>{
  if(!frame||paused||panel)return
- const timer=setTimeout(advance,fast?90:frame.phase==='Room dice'?155:frame.phase==='Movement'||frame.phase==='Kept'?300:1150)
+ const timer=setTimeout(advance,fast?90:frame.phase==='Room dice'?180:frame.phase==='Movement'||frame.phase==='Kept'?300:1150)
  return ()=>clearTimeout(timer)
  },[trace,offset,fast,paused,panel])
  const allowed=(a:Action)=>!guidedMode||!!next&&actionMatches(next,a)
  function act(a:Action){
   if(!writing||!allowed(a)||issue(g,a))return
-  const copy=structuredClone(g)
+  const copy={...structuredClone({...g,history:[]}),history:[...g.history]}
   if(!perform(copy,a))return
-  saveGame({g:copy,deal,moves:[...moves,a],undo:a.op==='end'?[]:[...undo,g]})
+  saveGame({g:copy,deal,moves:[...moves,a],undo:a.op==='end'?[]:[...undo,{...g,history:[]}]})
   close();inspect(-1)
   if(a.op==='end')replay(g.turn-1)
  }
- function back(){if(undo.length){saveGame({deal,g:undo.at(-1)!,moves:moves.slice(0,-1),undo:undo.slice(0,-1)});inspect(-1);close()}}
+ function back(){if(undo.length){saveGame({deal,g:{...undo.at(-1)!,history:g.history},moves:moves.slice(0,-1),undo:undo.slice(0,-1)});inspect(-1);close()}}
  function openProject(index=plans.indexOf(m.plan)){pick(index);select(hero);show('project')}
  function openResident(w:number){select(w);show('resident')}
  function openRoom(r:number){locate(r);option(next?.op==='take'?next.extra??'':'');show('room')}
@@ -177,7 +178,7 @@ export function Manor({practice}:{practice:number}){
  </div>:now!==active?<button className="v-guide" onClick={()=>inspect(-1)}>Viewing {eras[now]} · Return to {eras[active]} <ArrowRight size={16}/></button>:
  pin>=0?<button className="v-guide" onClick={()=>follow(-1)}>{names[pin]} · Object acquisition odds <X size={16}/></button>:
  <button className="v-guide" onClick={()=>show(g.done?'end':'steps')}><Compass size={20}/>
- <span className="v-grow">{g.done?<b>{result.win?'History restored':'History unsettled'} · {result.points} points</b>:assist&&step?<><b>Step {moves.length+1} · {step.title}</b><small>{moves.length===0?goalText(m.id):step.why}</small></>:<><b>{m.title} · {names[hero]}</b><small>{goalText(m.id)} Tap for a walkthrough.</small></>}</span><ChevronRight size={17}/></button>}
+ <span className="v-grow">{g.done?<b>{result.win?'History restored':'History unsettled'} · {result.points} points</b>:assist&&step?<><b>Step {moves.length+1} · {step.title}</b><small>{moves.length===0?goalText(m.id)+(g.guest>=0?" "+names[g.guest]+" must join them.":""):step.why}</small></>:<><b>{m.title} · {names[hero]}</b><small>{goalText(m.id)} Tap for a walkthrough.</small></>}</span><ChevronRight size={17}/></button>}
  </div>
  <div className="v-right v-side"><button className="v-kicker" onClick={()=>show('goal')}><Target size={17}/>Your goal<ChevronRight size={15}/></button>{quest()}
  <button className="v-btn" aria-current={next?.op==='project'?'step':undefined} onClick={()=>openProject()}><Hammer size={16}/>Projects</button>
