@@ -10,3 +10,4 @@
 ## 3. Validation
 - [ ] 3.1 Update balance simulation and audit ownership, resets and legal play — verify: npm run balance
 - [ ] 3.2 Document the new rules and playtest results — verify: openspec validate plan-manor-decades --strict
+- [ ] 3.3 Verify 16-room permutations, movement and traveller visibility with Undo — verify: npm run e2e

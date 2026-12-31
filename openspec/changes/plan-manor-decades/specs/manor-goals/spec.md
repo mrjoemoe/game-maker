@@ -9,7 +9,7 @@ The default game SHALL offer three distinct goals from a six-card set, one per r
 Players SHALL draw three random cards at the beginning of each turn including the opening turn from the current decade's independently shuffled 18-card deck. Each turn grants five actions.
 #### Scenario: Revisit
 - **WHEN** moving, placing or collecting
-- **THEN** charge one action per doorway, placement or pickup including revisits, enforce three loose objects per room and reject unaffordable actions
+- **THEN** charge one action per up to three adjacent doorways, placement or pickup including revisits, enforce three loose objects per room and reject unaffordable actions
 #### Scenario: Overflow
 - **WHEN** a player holds more than seven
 - **THEN** allow drawing, collection, play and free discard but block completion until seven or fewer remain
@@ -49,3 +49,6 @@ The game SHALL provide hover and touch inspection, minimum die thresholds, corne
 #### Scenario: Dealing
 - **WHEN** a new turn starts
 - **THEN** visibly deal three cards from the matching deck with reduced motion support and never deal again on reload or replay
+#### Scenario: Shuffled house
+- **WHEN** starting a game
+- **THEN** shuffle 16 distinct rooms in a four by four grid and keep a visible traveller marker, location label and in-turn Undo that restores all costs
