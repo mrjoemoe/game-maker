@@ -9,7 +9,7 @@ import {
   shuffle,
   start,
   publications,
-  items,
+  items,roomCards,odds,
   type Action,
 } from "./rules";
 export type Step = {
@@ -38,183 +38,97 @@ export function route(id: number, seed: number, guest = -1): Deal | undefined {
     if (at(g) !== room)
       doIt({ op: "walk", room }, "Walk to the " + rooms[room], why);
   }
-  function play(key: string, why: string, who = w, extra?: string) {
-    const card = g.hand.find((i) => base(i) === key);
-    doIt(
-      { op: "play", id: card, who, extra },
-      "Play " + label(key) + " for " + names[who],
-      why,
-    );
+  function play(key:string,why:string,who?:number,extra?:string){
+    const card=g.hand.find(i=>base(i)===key)
+    if(!card){ok=false;return}
+    doIt({op:'play',id:card,who,extra},'Play '+label(key)+(who!==undefined?' · '+names[who]:''),why)
   }
-  function end(why: string) {
-    doIt({ op: "end" }, "End turn", why);
-  }
-  function collect(n: number) {
-    walk(
-      home,
-      "The author’s favourite room is the pickup point for new editions.",
-    );
-    const book = publications(g).find((x) => base(x.id) === "lesson" + w + n);
-    const extra =
-      g.hand.length < 5
-        ? undefined
-        : g.hand.find(
-            (k) =>
-              ![plan.material, plan.tool, "invite", "ribbon"].some(
-                (x) => base(k) === x,
-              ),
-          );
-    if (!book) {
-      ok = false;
-      return;
+  function end(why:string){
+    while(ok&&g.hand.length>7){
+      const spare=g.hand.find(x=>!x.includes(':book:')&&![plan.material,plan.tool,'ribbon','invite','kit'].some(k=>base(x)===k))??
+        g.hand.find(x=>base(x)==='kit'||g.hand.filter(i=>base(i)===base(x)).length>1)
+      if(!spare){ok=false;return}
+      doIt({op:'discard',id:spare},'Discard '+label(spare),'You can draw past seven. Return a spare card without spending a play before ending the turn.')
     }
-    doIt(
-      { op: "take", id: book.id, extra },
-      "Collect " + label(book.id),
-      "Bring this copy back in your hand." +
-        (extra ? " Return " + label(extra) + " to make space." : ""),
-    );
+    doIt({op:'end'},'End turn',why)
   }
-  walk(
-    home,
-    name + " always succeeds at ordinary checks here, even from a distance.",
-  );
-  play(
-    "lesson" + w + "1",
-    "Start with level I. Only your chosen reader studies this lesson.",
-  );
-  end(
-    "Watch " + name + " learn. The room clears, but knowledge travels forward.",
-  );
-  for (const n of [2, 3]) {
-    if (n === 3 && plan.level === 2) {
-      const other = g.hand.find((x) => x.startsWith("lesson"))!;
-      const friend = +other[6];
-      walk(
-        homes[friend],
-        "Use the spare time to help a third resident in their favourite room.",
-      );
-      play(
-        base(other),
-        "Complete the three-resident bonus without needing a second book.",
-        friend,
-      );
-      if (guest >= 0)
-        walk(
-          path(at(g), home)[0],
-          "Make the return trip easier before the gathering.",
-        );
-      end("The lesson stays in the Present and flows to the Future.");
-      walk(home, "Return to prepare for the final cycle.");
-      if (guest >= 0) {
-        walk(dest, "Arrange the meeting in the final decade.");
-        play("invite", "Bring the second guest to the celebration.", guest);
-        walk(home, "Start the next cycle near the materials.");
-      }
-      end("Keep both the material and the invitation for the last cycle.");
-      break;
-    }
-    if (w === 0)
-      walk(
-        8,
-        "A writer can work anywhere. Alice has an 83% chance in the Study.",
-      );
-    play(
-      "kit",
-      "Publish a level " + n + " manual using " + name + "’s knowledge.",
-    );
-    end("Look for the book on " + name + "’s mat after the retention roll.");
-    if (!ok) return;
-    if (n === 2 && plan.level === 2) {
-      const other = g.hand.find((x) => x.startsWith("lesson"))!;
-      const friend = +other[6];
-      walk(
-        homes[friend],
-        "This recipe only needs one book. Teach a neighbour for the bonus.",
-      );
-      play(
-        base(other),
-        "Clear a space for the book while involving another resident.",
-        friend,
-      );
-    }
-    collect(n);
-    if (n === 3 && guest >= 0) {
-      walk(dest, "Arrange the meeting in the final decade.");
-      play("invite", "Bring a second guest to the celebration.", guest);
-      walk(home, "Return to the lesson room before the next cycle.");
-    }
-    end("Only your hand crosses back into the Past. Keep the book.");
-    if (!ok) return;
-    walk(home, "The favourite room guarantees this lesson.");
-    play(
-      "lesson" + w + n,
-      "Use the discovery early. " +
-        name +
-        " will reach " +
-        subject +
-        " " +
-        ["", "I", "II", "III"][n] +
-        ".",
-    );
-    if (n === 2) end("Look for the new level on the resident mat.");
+  function read(n:number){
+    walk(home,'The star marks '+name+'’s favourite room. Its owner takes priority, even from a distance.')
+    play('lesson'+w+n,'Leave the book for anyone to find. '+name+' has room and first claim here.')
   }
-  const material =
-    road.length > 1 ? road[0] : neighbors(home).find((r) => r !== dest)!;
-  walk(material, "A different room gives you a fresh placement.");
-  play(
-    plan.material,
-    "Nominate " + name + ". A successful room roll lets them take it remotely.",
-  );
-  if (road.length && road.length <= 3) {
-    walk(dest, "The invitation needs to be placed at the destination.");
-    play("invite", "Attract " + name + " here and keep them here.");
-  } else if (road.length > 3)
-    walk(road[2], "Get within one door of the destination.");
-  end(
-    "Check the material was claimed. Anything left on the board goes back in its deck.",
-  );
-  if (!ok) return;
-  if (!road.length || road.length > 3) {
-    walk(dest, "Invite " + name + " to the final gathering.");
-    play("invite", "Guests keep walking towards their invitation.");
+  function write(){
+    play('kit','A writing kit plus a skill at I or II lets a resident write the next volume automatically.')
+    end('Look for the manual left in the '+rooms[home]+' after cleanup.')
   }
-  const tool =
-    road.length > 1
-      ? path(dest, home)[0]
-      : neighbors(home).find((r) => r !== dest)!;
-  walk(tool, "Leave the tool in a room within reach of the project.");
-  play(
-    plan.tool,
-    "The tool can be claimed before crafting during the same phase.",
-  );
-  const site =
-    road.length === 0
-      ? neighbors(tool).find((r) => r !== home)!
-      : road.length === 4
-        ? path(tool, home)[0]
-        : home;
-  walk(site, "Assign the recipe from a separate room.");
-  doIt(
-    { op: "project", who: w, id: plan.id },
-    "Assign " + plan.name + " to " + name,
-    "Open Projects. The resident needs the skill, material and tool. Quality has a separate die.",
-  );
-  end("Watch the crafting roll and the possession check.");
-  const item = items(g, w).find((i) => base(i.id) === plan.id);
-  if (!ok || !item) return;
-  if (path(at(g), dest).length <= 3)
-    walk(dest, "Meet your guest where the final goal is checked.");
-  play(
-    "ribbon",
-    "Protect " + label(item.id) + " from the last loss roll.",
-    w,
-    item.id,
-  );
-  end(
-    "Only the final Future counts. Check possession and location after the last roll.",
-  );
-  if (ok && outcome(g).win) return { id, seed, guest, steps };
+  function collect(n:number){
+    walk(home,'Visit the author’s favourite room to collect the new manual.')
+    const book=publications(g).find(x=>base(x.id)==='lesson'+w+n)
+    if(!book){ok=false;return}
+    doIt({op:'take',id:book.id},'Collect '+label(book.id),'Tap the room with your hourglass. Only your hand can carry this discovery into the Past.')
+  }
+  function inviteResident(target:number){
+    walk(dest,'An invitation influences movement towards the room where you play it.')
+    play('invite','On a 2+ the guest follows the invitation. Arrival matters in the final Future.',target)
+  }
+  read(1)
+  end('Compare the six claim checks. Watch '+name+' learn '+subject+' I.')
+  write()
+  if(!ok)return
+  collect(2)
+  if(!road.length)inviteResident(w)
+  end('Keep the manual in your hand for the jump back.')
+  read(2)
+  if(road.length&&road.length<=3)inviteResident(w)
+  if(road.length>3)walk(road[2],'Get within one door of the final room for your next turn.')
+  end('Check the resident mat for '+subject+' II.')
+  if(!ok)return
+  if(plan.level===3){
+    if(road.length>3){
+      inviteResident(w)
+      const side=rooms.map((_,i)=>i).filter(r=>!homes.includes(r)&&path(r,dest).length<=2&&path(r,home).length<=3).sort((a,b)=>odds(g,w,a)-odds(g,w,b))[0]
+      walk(side,'Use a neutral room with no favourite. Initiative breaks a tie.')
+    }else walk(home,'A second writing kit can unlock the master edition.')
+    write()
+    if(!ok)return
+    collect(3)
+  }else{
+    const other=g.hand.find(x=>x.startsWith('lesson')&&base(x).endsWith('1'))
+    if(!other)return
+    const friend=+other[6]
+    walk(homes[friend],'This recipe needs only level II. Help a neighbour earn the teamwork bonus.')
+    play(base(other),'Leave this primer at a different favourite room.')
+    end('Watch another resident win the book and learn.')
+    walk(home,'Return in time for the final cycle.')
+  }
+  if(guest>=0){
+    inviteResident(guest)
+    walk(home,'Return to the supplies before the next cycle.')
+  }
+  end('Preserve your ingredients. The next Past is your last chance to change the earliest decade.')
+  if(!ok)return
+  if(plan.level===3){
+    read(3)
+    const neutral=neighbors(home).filter(r=>!homes.includes(r)).sort((a,b)=>odds(g,w,a)-odds(g,w,b))[0]
+    walk(neutral,'No favourite here. Check the turn order and thresholds before placing the material.')
+  }
+  play(plan.material,'The room die determines who qualifies. The earliest eligible resident gets the material.')
+  end('Check the winner and the retention roll. A resident can claim more than once in this phase.')
+  if(!ok||!items(g,w).some(x=>base(x.id)===plan.material))return
+  walk(home,'Place the tool where '+name+' has priority.')
+  play(plan.tool,'The handbook lists the ingredients. Residents make things themselves after cleanup.')
+  end(plan.destination===null?'Watch the maker keep the finished item.':'Look for the new object in the '+rooms[plan.destination!]+'. It will be available next turn.')
+  if(!ok)return
+  if(plan.destination!==null){
+    if(!roomCards(g,plan.destination).some(x=>base(x.id)===plan.id))return
+    walk(plan.destination,'Inspect the finished object here. Leave it for the next claim roll.')
+  }else{
+    const item=items(g,w).find(x=>base(x.id)===plan.id)
+    if(!item)return
+    if(path(at(g),dest).length<=3)walk(dest,'Check the destination before the final phase.')
+    play('ribbon','Protect the finished object from the last retention roll.',w,item.id)
+  }
+  end('The last roll decides possession. Check location and object together in the final Future.')
+  if(ok&&outcome(g).win)return {id,seed,guest,steps}
 }
 export function playable(id: number, seed: number, guest = -1) {
   for (let i = 0; i < 4000; i++) {
@@ -239,8 +153,7 @@ export function actionMatches(a: Action, b: Action) {
     a.id === b.id &&
     a.room === b.room &&
     a.who === b.who &&
-    a.extra === b.extra &&
-    (a.skill ?? a.who) === (b.skill ?? b.who)
+    a.extra === b.extra
   );
 }
 export function guided(i: number) {

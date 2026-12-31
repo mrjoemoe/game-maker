@@ -55,25 +55,39 @@ it("deals distinct playable goals with reproducible rolls and legal inventory", 
         g = start(d.id, d.seed);
       for (const s of d.steps) {
         expect(perform(g, s.action)).toBe(true);
-        expect(g.hand.length).toBeLessThanOrEqual(5);
-        expect(items(g, goals[d.id].who).length).toBeLessThanOrEqual(4);
+        expect(g.history.every(h=>h.scene.hand.length<=7)).toBe(true);
+        expect(g.hand.length).toBeLessThanOrEqual(10);
+        if(s.action.op==="end"&&!g.done)expect(g.drawn).toBe(2)
+        expect(items(g, goals[d.id].who).length).toBeLessThanOrEqual(5);
       }
       expect(outcome(g).win).toBe(true);
     }),
     { numRuns: 40, seed: 426 },
   );
 });
-it("uses level II projects to teach collaboration without an unnecessary second manual", () => {
+it("uses level II recipes to teach collaboration without an unnecessary second manual", () => {
   const d = playable(2, 416);
   expect(d.steps.filter((s) => s.action.op === "take")).toHaveLength(1);
   expect(
-    d.steps.some((s) => s.action.op === "play" && s.action.who !== 0),
+    d.steps.some((s) => s.action.op === "play" && s.action.id?.startsWith("lesson") && !s.action.id.startsWith("lesson0")),
   ).toBe(true);
 });
 import { actionMatches } from "./guide";
-it("keeps the correct publishing subject in a guided game", () => {
-  const kit = guided(0).steps.find((s) =>
-    s.action.id?.startsWith("kit:"),
-  )!.action;
-  expect(actionMatches(kit, { ...kit, skill: 1 })).toBe(false);
-});
+it("leaves publishing entirely up to the resident",()=>{
+ const kit=guided(0).steps.find(s=>s.action.id?.startsWith('kit:'))!.action
+ expect(kit.who).toBeUndefined()
+ expect(kit).not.toHaveProperty("skill")
+ expect(actionMatches(kit,{...kit,who:1})).toBe(false)
+})
+it("delivers room products after cleanup and lets the favourite claim them next turn",()=>{
+ const d=guided(2),g=start(d.id,d.seed,d.guest)
+ for(const step of d.steps){
+   if(step.turn===9)break
+   perform(g,step.action)
+ }
+ expect(g.table.find(x=>base(x.id)==='rose')?.room).toBe(7)
+ expect(items(g,5).some(x=>base(x.id)==='rose')).toBe(false)
+ for(const step of d.steps.filter(x=>x.turn===9))perform(g,step.action)
+ expect(outcome(g).win).toBe(true)
+ expect(g.table.length).toBe(0)
+})

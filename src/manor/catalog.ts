@@ -288,6 +288,8 @@ export const plans = stories.map(([id, name, material, tool], i) => ({
   tool,
   skill: Math.floor(i / 4),
   level: i % 4 === 1 ? 2 : 3,
+  // Exhibits and publications are left for collection, personal objects stay with the maker.
+  destination: ({manuscript:4,bird:3,telescope:3,loom:9,model:9,portrait:5,rose:7,journal:7} as Record<string,number>)[id] ?? null,
   wear: ["dress", "gown", "veil", "locket", "shoes", "mask"].includes(id),
 }));
 export const goals = stories.flatMap(([product, , , , a, b, x, y, story], i) =>
@@ -382,7 +384,7 @@ export const playerEffects: Record<string, [string, string]> = {
   steal: ["Sleight of Hand", "Take a possession from the selected resident."],
   chance: [
     "Second Chance",
-    "Reroll the first failed check for your chosen resident this phase.",
+    "+1 to one resident’s claims this phase. Everyone shares the same roll.",
   ],
   anchor: [
     "Temporal Anchor",
@@ -403,7 +405,7 @@ export const playerEffects: Record<string, [string, string]> = {
   ],
   echo: ["Time Echo", "Repeat your last resident modifier in this room."],
   sure: [
-    "Precise Instructions",
+    "Good Fortune",
     "Guarantee room checks for one resident this phase.",
   ],
   unlock: ["Forgotten Key", "Borrow a tool from the active pile."],
@@ -423,19 +425,19 @@ export const npcEffects: Record<string, [string, string]> = {
     "Next lesson grants an additional level, up to III.",
   ],
   care: ["Careful hands", "+1 to crafting quality."],
-  fright: ["Stage fright", "−2 on Performance projects here."],
+  fright: ["Stage fright", "−2 to Performance quality this phase."],
   spark: ["Inspiration", "Study two lessons this phase."],
   attachment: ["Sentimental attachment", "Protect a possession from loss."],
   invite: [
     "Formal invitation",
-    "Travel two doors per phase toward this room and stay on arrival.",
+    "Attract a guest here on 2+. They rest on 1 and stay after arrival.",
   ],
   assist: [
     "Workshop assistant",
     "Borrow a missing tool from another resident.",
   ],
   avoid: ["Disagreement", "Avoid this room when wandering."],
-  curious: ["Curiosity", "+2 and priority for claims here."],
+  curious: ["Curiosity", "+2 to claim checks here. Favourites still take priority."],
   forget: ["Forgetfulness", "Lose a possession on 1 or 2."],
   case: ["Protective case", "Prevent loss of a possession."],
 };
@@ -572,14 +574,14 @@ export function info(id: string) {
         : "Use a favourite room for certainty.")
     );
   if (k === "kit" || k === "notebook")
-    return "Publish the next manual for a skill at level I or II. Collect it at the author’s favourite room in the Future.";
+    return "A resident with skill I or II can write the next manual. It appears in the author’s favourite room after cleanup.";
   const plansUsing = plans.filter((p) => p.material === k || p.tool === k);
   return (
     playerEffects[k]?.[1] ||
     npcEffects[k]?.[1] ||
     (plansUsing.length
       ? "Used for " + plansUsing.map((p) => p.name).join(", ") + "."
-      : "Spare supplies. A resident can trade this for the raw material in their active project.")
+      : "A collectable curiosity. Occupies one inventory slot until lost or stolen.")
   );
 }
 export const epilogues = [
