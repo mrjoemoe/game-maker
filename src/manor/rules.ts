@@ -85,6 +85,7 @@ export type Action = {
   who?: number;
   id?: string;
   extra?: string;
+  discard?: string[];
   more?: { id: string; extra: string }[];
 };
 export type Game = ReturnType<typeof start>;
@@ -248,7 +249,13 @@ export function issue(g: Game, a: Action) {
   if (g.done) return "This story has ended.";
   if (a.op === "end")
     return g.hand.length > handLimit ? "Play or discard down to seven." : "";
-  if (a.op === "discard") return g.hand.includes(id) ? "" : "Missing card.";
+  if (a.op === "discard") {
+    const group = [id, ...(a.discard ?? [])];
+    return group.every((k) => g.hand.includes(k)) &&
+      new Set(group).size === group.length
+      ? ""
+      : "Missing or repeated card.";
+  }
   if (a.op === "redraw") {
     if (g.swapped) return "Already exchanged this turn.";
     if (g.actions <= 0) return "No actions left.";
@@ -309,8 +316,10 @@ export function perform(g: Game, a: Action) {
     return true;
   }
   if (a.op === "discard") {
-    remove();
-    recycle(g, id);
+    for (const card of [id, ...(a.discard ?? [])]) {
+      g.hand.splice(g.hand.indexOf(card), 1);
+      recycle(g, card);
+    }
     return true;
   }
   if (a.op === "redraw") {

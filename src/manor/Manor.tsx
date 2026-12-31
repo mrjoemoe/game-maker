@@ -94,7 +94,7 @@ import {
 import { guided, offer, actionMatches, type Deal } from "./guide";
 import { SymbolCard, Vignette, tint, roomColor } from "./Art";
 import { Library, OddsTable, Recipe } from "./Library";
-import { Exchange } from "./Exchange";
+import { Exchange, Trim } from "./Exchange";
 import { Tree, entryName, suggested } from "./Handbook";
 type Save = {
   showHints?: boolean;
@@ -249,6 +249,7 @@ const titles: Record<string, string> = {
   player: "Traveller mat",
   deck: "Draw pile",
   exchange: "Exchange cards",
+  trim: "Choose cards to discard",
   handbook: "Resident handbook",
   order: "Claim order",
   goal: "Your goal",
@@ -1103,7 +1104,13 @@ export function Manor({ practice }: { practice: number }) {
                               ? "Pinned · " + plans[pinned].name
                               : m.title + " · " + names[hero]}
                           </b>
-                          <small>{goalText(m.id)} Tap to plan.</small>
+                          <small>
+                            {active === 2 && g.turn < 9
+                              ? "Rewind after this turn. Collect anything you need to keep."
+                              : g.turn === 1
+                                ? "Plan the recipe here. Exchange finds exact cards from this decade."
+                                : goalText(m.id) + " Tap to plan."}
+                          </small>
                         </>
                       )}
                     </span>
@@ -1153,12 +1160,22 @@ export function Manor({ practice }: { practice: number }) {
                     ))}
                   </span>
                 </div>
-                <div
-                  className={excess ? "v-excess" : "v-count"}
-                  title="Keep up to seven at turn end"
-                >
-                  Hand {g.hand.length}/{handLimit}
-                </div>
+                {excess && !guidedMode && writing ? (
+                  <button
+                    className="v-excess"
+                    title="Select cards to discard together"
+                    onClick={() => show("trim")}
+                  >
+                    Trim {g.hand.length}/7
+                  </button>
+                ) : (
+                  <div
+                    className={excess ? "v-excess" : "v-count"}
+                    title="Keep up to seven at turn end"
+                  >
+                    Hand {g.hand.length}/{handLimit}
+                  </div>
+                )}
               </div>
               <div className="v-hand">
                 <button
@@ -1205,9 +1222,7 @@ export function Manor({ practice }: { practice: number }) {
                       <small>
                         {source(id) >= 0
                           ? eras[source(id)]
-                          : id.startsWith("lesson")
-                            ? "Published"
-                            : "Crafted"}
+                          : quality(g.quality[id])}
                       </small>
                     </button>
                   ))}
@@ -1418,6 +1433,7 @@ export function Manor({ practice }: { practice: number }) {
               select={save ? openHandbook : undefined}
             />
           )}
+          {panel === "trim" && <Trim g={g} commit={act} />}
           {panel === "exchange" && (
             <Exchange g={g} first={card || undefined} commit={act} />
           )}
@@ -1464,7 +1480,10 @@ export function Manor({ practice }: { practice: number }) {
               {quest()}
               <p>{m.story}</p>
               <b>Bonus opportunities · 20 points each</b>
-              <small>Perfect finish · Avoid Good Fortune</small>
+              <small>
+                Perfect finish on a 6 · Standard on 3–5 · Imperfect on 1–2. All
+                qualities count. Avoid Good Fortune for another 20 points.
+              </small>
               {bonusHelp}
               <button className="v-btn v-bright" onClick={() => openHandbook()}>
                 View recipe
@@ -1606,7 +1625,8 @@ export function Manor({ practice }: { practice: number }) {
                 <div>
                   <strong>{traits[who]}</strong>
                   <small>
-                    {rooms[places[who]]} · ★ {rooms[homes[who]]}
+                    Now in {rooms[places[who]]} · ★ Favourite ·{" "}
+                    {rooms[homes[who]]}
                   </small>
                 </div>
               </div>
@@ -2012,7 +2032,9 @@ export function Manor({ practice }: { practice: number }) {
                 <span>
                   <b>
                     {kind(card)} ·{" "}
-                    {source(card) < 0 ? "Crafted" : eras[source(card)]}
+                    {source(card) < 0
+                      ? quality(g.quality[card]) + " · Crafted"
+                      : eras[source(card)]}
                   </b>
                   <small>{info(card)}</small>
                 </span>
@@ -2036,7 +2058,13 @@ export function Manor({ practice }: { practice: number }) {
                 >
                   {choices.map((x) => (
                     <option key={x} value={x}>
-                      {label(x)}
+                      {label(x)}{" "}
+                      {source(x) < 0
+                        ? quality(
+                            g.items.find((i) => i.id === x)?.quality ??
+                              g.quality[x],
+                          )
+                        : ""}
                     </option>
                   ))}
                 </select>
@@ -2074,7 +2102,8 @@ export function Manor({ practice }: { practice: number }) {
                       movesToHere +
                       " successful move" +
                       (movesToHere === 1 ? "." : "s.")}{" "}
-                  Applies in the {eras[active]}
+                  Two doors per phase on 2–6. A 1 means rest. Good Fortune only
+                  affects room checks. Applies in the {eras[active]}
                   {active < 2 ? " and later decades" : ""}. The next reset
                   clears this invitation.
                 </small>
@@ -2172,6 +2201,31 @@ export function Manor({ practice }: { practice: number }) {
               <strong>
                 Turn {last + 1} · {eras[last % 3]} · Ten years passed
               </strong>
+              {g.history[last].frames
+                .filter((f) => f.phase === "Movement" && f.who === hero)
+                .map((f) => (
+                  <div
+                    className="v-journey"
+                    key={hero}
+                    style={tint(colors[hero])}
+                  >
+                    <Resident w={hero} />
+                    <span>
+                      <b>
+                        {f.title} · Rolled {f.roll}
+                      </b>
+                      <small>
+                        {f.text}{" "}
+                        {f.room === m.room
+                          ? "At the goal."
+                          : routeBetween(g, f.room!, m.room).length +
+                            " doors to " +
+                            rooms[m.room] +
+                            "."}
+                      </small>
+                    </span>
+                  </div>
+                ))}
               {rollList(g.history[last])}
               {g.history[last].frames
                 .filter((f) => !["Room dice", "Movement"].includes(f.phase))
@@ -2205,7 +2259,7 @@ export function Manor({ practice }: { practice: number }) {
                     .join(", ") || "Empty hand"}
                 </p>
               )}
-              <button className="v-btn v-bright" onClick={close}>
+              <button className="v-btn v-bright v-continue" onClick={close}>
                 Continue · {eras[active]} {years[active]}{" "}
                 <ArrowRight size={16} />
               </button>

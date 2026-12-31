@@ -286,3 +286,25 @@ test("exchanges three cards from the active deck then restores the hand and acti
   await expect(page.locator(".v-actions")).toContainText("5/5");
   await expect(page.locator(".v-exchange")).toBeEnabled();
 });
+test("touch hand review discards several cards in one undoable step", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/");
+  await page.locator(".v-offer").first().click();
+  await expect(page.locator(".v-commit .v-exchange")).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await page.locator(".v-commit .v-bright").click();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.locator(".v-journey")).toBeVisible();
+    await page.getByRole("button", { name: /Continue/ }).click();
+  }
+  await page.locator(".v-excess").click();
+  const choices = page.locator(".v-trim button");
+  await choices.nth(1).click();
+  await choices.nth(2).click();
+  await page.getByRole("button", { name: /Discard 2 cards/ }).click();
+  await expect(page.locator(".v-card")).toHaveCount(7);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".v-card")).toHaveCount(9);
+});

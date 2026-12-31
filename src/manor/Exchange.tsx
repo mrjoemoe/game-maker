@@ -92,3 +92,53 @@ export function Exchange({
     </>
   );
 }
+
+import { source } from "./catalog";
+import { handLimit, quality } from "./rules";
+export function Trim({ g, commit }: { g: Game; commit: (a: Action) => void }) {
+  const [selected, set] = useState<string[]>([]);
+  const keep = g.hand.length - selected.length;
+  return (
+    <>
+      <p>
+        Keep up to seven. Drawn cards return to their decks. Discarded creations
+        disappear. Undo restores the whole group.
+      </p>
+      <div className="v-trim">
+        {g.hand.map((id) => {
+          const active = selected.includes(id);
+          return (
+            <button
+              key={id}
+              aria-pressed={active}
+              onClick={() =>
+                set(
+                  active ? selected.filter((k) => k !== id) : [...selected, id],
+                )
+              }
+            >
+              <b>{label(id)}</b>
+              <small>
+                {active
+                  ? "Discard"
+                  : source(id) >= 0
+                    ? eras[source(id)]
+                    : quality(g.quality[id]) + " · Made"}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+      <button
+        className="v-btn v-bright"
+        disabled={!selected.length}
+        onClick={() =>
+          commit({ op: "discard", id: selected[0], discard: selected.slice(1) })
+        }
+      >
+        Discard {selected.length} {selected.length === 1 ? "card" : "cards"} ·
+        Keep {keep}/{handLimit} · Free
+      </button>
+    </>
+  );
+}

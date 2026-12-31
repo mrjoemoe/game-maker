@@ -36,3 +36,28 @@ it("all twelve strategies finish on the very same unscreened deal with a legal r
     new Set(results.map((r) => JSON.stringify(r.actions))).size,
   ).toBeGreaterThan(6);
 });
+import { qualityReport } from "../../scripts/assessment/score";
+import { probe } from "../../scripts/assessment/scenarios";
+it("uses real evidence and withholds missing credits", () => {
+  const results = probe();
+  expect(results.claims).toBeGreaterThan(100);
+  expect(results.catalogue).toHaveLength(42);
+  expect(results.catalogue.every((x) => x.created)).toBe(true);
+  const r = qualityReport(undefined, [], results);
+  expect(r.points).toBeLessThanOrEqual(6);
+  expect(r.unscored).toBeGreaterThanOrEqual(94);
+});
+
+import { perform } from "./rules";
+it("discards a group for free and rejects duplicate or missing cards atomically", () => {
+  const g = start(0, 51),
+    [id, b, c] = g.hand;
+  const snapshot = structuredClone(g);
+  for (const discard of [[b, b], [id], [b, "absent"]]) {
+    expect(perform(g, { op: "discard", id, discard })).toBe(false);
+    expect(g).toEqual(snapshot);
+  }
+  expect(perform(g, { op: "discard", id, discard: [b] })).toBe(true);
+  expect(g.hand).toEqual([c]);
+  expect(g.actions).toBe(5);
+});

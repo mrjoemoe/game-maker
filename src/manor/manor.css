@@ -2821,3 +2821,110 @@
     margin: 0;
   }
 }
+
+.v-trim {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.v-trim button,
+.v-journey {
+  padding: 10px;
+  border-radius: 12px;
+  background: #0b2b27;
+  text-align: left;
+  color: #fff6de;
+  border: 1px solid #a1d1bd55;
+}
+.v-trim button[aria-pressed="true"] {
+  background: #693925;
+  border-color: #ffc366;
+}
+.v-trim small,
+.v-journey small {
+  display: block;
+  margin-top: 3px;
+}
+.v-journey {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.v-inside .v-continue {
+  position: sticky;
+  bottom: 6px;
+  z-index: 2;
+  box-shadow: 0 2px 16px #102e2caa;
+}
+.manor button.v-hand-arrow:active:not(:disabled),
+.v-hand button.v-hand-arrow:active:not(:disabled) {
+  transform: translateY(-50%);
+}
+.v-hand .v-hand-arrow {
+  width: 36px;
+  touch-action: manipulation;
+}
+.v-board .v-room .v-pct {
+  left: auto;
+  right: 4%;
+  top: 4%;
+  transform: none;
+  padding: 2px 4px;
+  font-size: 12px;
+}
+.v-board .v-room:has(.v-pct) .v-room-name {
+  padding-right: 24%;
+}
+.v-board .v-room.v-here .v-token {
+  bottom: auto;
+  top: 50%;
+  transform: translate(-50%, -35%);
+  pointer-events: none;
+}
+.v-tabletop .v-budget button.v-excess {
+  grid-area: 1/2;
+  color: #ffcf82;
+  text-decoration: underline;
+  min-height: 28px;
+  justify-content: center;
+  white-space: normal;
+}
+@media (max-width: 550px) {
+  .v-bottom .v-commit .v-exchange {
+    display: flex;
+    font-size: 11px;
+    padding: 3px;
+  }
+  .v-bottom .v-commit:has(.v-exchange) {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .v-bottom:has(.v-exchange) .v-budget .v-location {
+    display: none;
+  }
+}
+.v-budget button.v-excess {
+  display: flex;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid #ffcc7599;
+  background: #40311f;
+}
+@media (max-width: 550px) {
+  .v-bottom:has(.v-exchange) .v-commit .v-bright:disabled {
+    max-width: 74px;
+    font-size: 11px;
+  }
+  .v-bottom:has(.v-exchange) .v-commit {
+    flex-wrap: nowrap;
+  }
+  .v-bottom:has(.v-exchange) .v-commit .v-exchange {
+    max-width: 66px;
+  }
+  .v-bottom:has(.v-exchange) .v-budget {
+    justify-content: space-between;
+  }
+  .v-bottom:has(.v-exchange) .v-budget .v-actions {
+    font-size: 11px;
+  }
+}

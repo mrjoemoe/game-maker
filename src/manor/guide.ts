@@ -27,6 +27,7 @@ export function offer(seed: number): Deal[] {
 export function actionMatches(a: Action, b: Action) {
   return (
     a.op === b.op &&
+    JSON.stringify(a.discard ?? []) === JSON.stringify(b.discard ?? []) &&
     a.id === b.id &&
     a.room === b.room &&
     a.who === b.who &&

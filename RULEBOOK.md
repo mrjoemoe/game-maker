@@ -122,3 +122,7 @@ Three slots are shared across the room’s history. An hourglass in a slot marks
 A protected edition stays unique even if it goes to the Courtyard. Make room in your hand and collect the edition there. If a Market day moved it into the supply deck, more purchases will reveal it. The notebook cannot duplicate it.
 
 At the end of resolution, the summary covers the whole house. During a replay the board and resident sheets reflect the rooms you have already watched. You can check the final score again without changing a roll. Only victories set a personal best for the deal. A loss shows the bonus and unused-action points you earned, plus a suggestion for your next attempt.
+
+### Hand review
+
+When you have more than seven cards, **Trim** opens a checklist. Select multiple cards and discard them for free. One Undo restores that whole selection. Crafted cards leave play when discarded. In normal play, use Exchange directly from the action bar to choose replacements from this decade. The recap shows the goal resident’s movement and remaining distance even when you skip playback.

@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY offline.mjs tsconfig.json index.html ./
 COPY src src
+COPY scripts/assessment scripts/assessment
 COPY public public
 RUN npm run build
 
