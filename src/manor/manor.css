@@ -2951,3 +2951,113 @@
     display: none;
   }
 }
+.v-playback .v-row.v-center {
+  flex-wrap: wrap;
+}
+.v-playback .v-speed {
+  font-size: 12px;
+  color: #ffdc92;
+}
+.v-room-results {
+  color: #ffdc92;
+}
+.v-room-results summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+@media (max-width: 1000px) {
+  .v-playback .v-row.v-center {
+    gap: 4px;
+    justify-content: center;
+  }
+  .v-playback .v-btn {
+    padding-inline: 5px;
+  }
+  .v-playback .v-btn:last-child svg {
+    display: none;
+  }
+  .v-tabs {
+    position: sticky;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .v-tabs {
+    margin-top: 4px;
+  }
+  .v-tabs button {
+    min-height: 45px;
+    font-size: 10px;
+    gap: 2px;
+  }
+  .v-tabs button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .v-bottom .v-cards {
+    scroll-padding-inline: 32px;
+  }
+  .v-bottom .v-cards:has(.v-card:nth-child(4)) {
+    padding-inline: 34px;
+  }
+  .v-bottom .v-cards:has(.v-card:nth-child(4)) .v-card {
+    flex-basis: 37%;
+  }
+  .v-playback .v-row:first-child {
+    min-height: 0;
+  }
+  .v-playback .v-row:first-child small {
+    font-size: 12px;
+  }
+  .v-playback .v-row:first-child .v-grow {
+    overflow: auto;
+    max-height: 88px;
+  }
+}
+@media (max-width: 1000px) and (orientation: landscape) and (max-height: 530px) {
+  .v-tabs {
+    position: static;
+  }
+  .v-playback {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 3px 6px;
+  }
+  .v-playback .v-grow {
+    max-height: 65px;
+    overflow: auto;
+  }
+  .v-playback .v-btn {
+    min-height: 35px;
+  }
+}
+@media (max-width: 1000px) {
+  .v-tabs {
+    position: static;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) and (max-height: 750px) {
+  .v-board .v-room {
+    min-height: clamp(51px, 8.5svh, 64px);
+  }
+  .v-top {
+    min-height: 43px;
+  }
+  .v-centre {
+    gap: 4px;
+  }
+  .v-layout {
+    margin-top: 4px;
+  }
+  .v-bottom .v-hand .v-card {
+    flex-basis: 74px;
+  }
+  .v-bottom .v-hand .v-cards:has(.v-card:nth-child(4)) .v-card {
+    flex-basis: 74px;
+  }
+  .v-hand .v-card b {
+    word-spacing: 0;
+    white-space: normal;
+    line-height: 1.08;
+  }
+}

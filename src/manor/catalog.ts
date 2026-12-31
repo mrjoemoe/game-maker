@@ -92,7 +92,7 @@ export const supplies = (key: string) =>
 export const playerEffects: Record<string, [string, string]> = {
   ribbon: [
     "Keeper’s Ribbon",
-    "Protect one possession from loss through this cycle.",
+    "Protect a possession or a loose object here before the claim. Anyone can still win it. Protection ends on pickup by the traveller or rewind.",
   ],
   collector: [
     "Collector",
@@ -107,9 +107,12 @@ export const abilities = ["collector"];
 export const npcEffects: Record<string, [string, string]> = {
   invite: [
     "Formal invitation",
-    "On 2+ the guest travels up to two doors towards this room each decade. On 1 they rest.",
+    "On 2+ the guest moves two doors toward this room. On 4+ a carried creation or learned level II–III skill adds a third door. On 1 they rest unless a Personal note is here.",
   ],
-  note: ["Personal note", "+1 on checks in this room."],
+  note: [
+    "Personal note",
+    "+1 on checks here. Also prevents rests on a Formal invitation to this room.",
+  ],
   lamp: ["Reading lamp", "+1 on book checks here."],
   music: ["Distracting music", "−1 on room checks here."],
   drawer: ["Locked drawer", "−2 on claims in this room."],
@@ -404,7 +407,7 @@ const stories: [number, string, string, string, string][] = [
     "stage",
     "An Empty Stage",
     "Clara needs a melody her sister will remember.",
-    "A familiar voice answers the violin. For the first time in years, the sisters play together.",
+    "Clara plays the old melody alone. When the last note fades, someone upstairs hums it back.",
   ],
   [
     4,
@@ -425,7 +428,7 @@ const stories: [number, string, string, string, string][] = [
     "garden",
     "A Garden of Secrets",
     "Henry has waited twenty years to present a perfect bloom.",
-    "Henry offers the flower. Margaret presses a white petal into her journal.",
+    "Henry lifts the white rose into the light. The dancers pause to catch its scent.",
   ],
 ];
 export const goals = stories.map(([room, slug, title, story, ending], who) => {
@@ -527,6 +530,7 @@ export const encores = [
 export function encoreText(id: number) {
   const { guest } = encores[id];
   return (
+    "Win while " +
     names[guest] +
     " joins " +
     names[id] +

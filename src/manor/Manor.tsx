@@ -300,6 +300,7 @@ export function Manor({ practice }: { practice: number }) {
     [trace, watch] = useState(-1),
     [offset, seek] = useState(0),
     [paused, pause] = useState(false),
+    [highlights, setHighlights] = useState(true),
     [fast, speed] = useState(false);
   const [book, read] = useState(""),
     [assist, help] = useState(practice >= 0 || !!save?.showHints);
@@ -524,6 +525,11 @@ export function Manor({ practice }: { practice: number }) {
     close();
     watch(i);
     seek(0);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".v-playback")
+        ?.scrollIntoView({ block: "nearest" }),
+    );
     pause(false);
     inspect(-1);
   }
@@ -532,8 +538,20 @@ export function Manor({ practice }: { practice: number }) {
     watch(-1);
     show(g.done && trace === 8 ? "end" : "summary");
   }
-  function advance() {
-    const i = offset + 1;
+  function advance(auto = false) {
+    let i = offset + 1;
+    if (auto && highlights) {
+      while (i < report.frames.length) {
+        const f = report.frames[i];
+        if (
+          f.phase === "Movement"
+            ? f.who === hero
+            : !["Room dice", "Kept"].includes(f.phase)
+        )
+          break;
+        i++;
+      }
+    }
     if (i >= report.frames.length) finish();
     else seek(i);
   }
@@ -545,9 +563,12 @@ export function Manor({ practice }: { practice: number }) {
         : frame.phase === "Movement" || frame.phase === "Kept"
           ? 1500
           : 3500;
-    const timer = setTimeout(advance, fast ? duration / 4 : duration);
+    const timer = setTimeout(
+      () => advance(true),
+      (fast ? 0.25 : 1) * (highlights ? Math.min(duration, 2100) : duration),
+    );
     return () => clearTimeout(timer);
-  }, [trace, offset, fast, paused, panel]);
+  }, [trace, offset, fast, paused, panel, highlights]);
   const allowed = (a: Action) =>
     !guidedMode || (!!next && actionMatches(next, a));
   function act(a: Action) {
@@ -871,6 +892,69 @@ export function Manor({ practice }: { practice: number }) {
     .findLast((f) => f.phase === "Craft" && f.who === hero);
   const participants = Array.from(new Set(g.contributors)).map((w) => names[w]);
   const movesToHere = Math.ceil(routeBetween(g, places[who], here).length / 2);
+  const routeHelp = () => {
+    const need = m.plan;
+    const required = [
+      ...need.skills.map(([s, n]) => lesson(s, n)),
+      ...need.ingredients,
+      ...need.tools,
+    ];
+    const waiting = g.table.find(
+      (c) => required.includes(base(c.id)) || base(c.id) === m.product,
+    );
+    const distance = routeBetween(g, places[hero], m.room).length;
+    const travel =
+      distance === 0
+        ? "At destination"
+        : distance +
+          (distance === 1 ? " door" : " doors") +
+          " to " +
+          rooms[m.room];
+    if (g.turn === 1)
+      return "Open the recipe here. Exchange finds exact cards from this decade.";
+    if (active === 2 && g.turn < 9)
+      return waiting
+        ? "Collect " +
+            label(waiting.id) +
+            " in the " +
+            rooms[waiting.room] +
+            " before rewind."
+        : "Rewind after this turn. Only your hand travels back.";
+    if (g.turn >= 7) {
+      if (result.item)
+        return (
+          "✓ " +
+          m.plan.name +
+          " · " +
+          travel +
+          " · " +
+          (isProtected(result.item, now) ? "Protected" : "Check loss risk")
+        );
+      if (g.turn === 8 && need.destination === "room" && !waiting)
+        return "Make " + need.name + " now for a final claim. " + travel + ".";
+      if (waiting && base(waiting.id) === m.product)
+        return (
+          "Leave " +
+          need.name +
+          " in the " +
+          rooms[waiting.room] +
+          " for a claim. " +
+          travel +
+          "."
+        );
+      return names[hero] + " needs " + need.name + " · " + travel + ".";
+    }
+    if (waiting)
+      return (
+        label(waiting.id) +
+        " in the " +
+        rooms[waiting.room] +
+        " · Collect or leave for a claim."
+      );
+    return g.turn === 4 || g.turn === 5
+      ? "A spare kit in this deck can spark a publication on a favourite-room 4+."
+      : goalText(m.id);
+  };
   const bonusHelp = (
     <small>
       Three-resident bonus · {participants.length}/3. Count residents who learn,
@@ -1057,6 +1141,14 @@ export function Manor({ practice }: { practice: number }) {
                       >
                         <StepForward size={17} />
                       </button>
+                      <button
+                        className="v-btn v-speed"
+                        title="Highlights skips empty rooms, safe checks and other residents’ walks. Pause and Step always advances one event."
+                        aria-pressed={highlights}
+                        onClick={() => setHighlights(!highlights)}
+                      >
+                        {highlights ? "Highlights" : "All events"}
+                      </button>
                       <button className="v-btn" onClick={() => speed(!fast)}>
                         {fast ? "4×" : "1×"}
                         <ChevronsRight size={16} />
@@ -1117,13 +1209,7 @@ export function Manor({ practice }: { practice: number }) {
                               ? "Pinned · " + plans[pinned].name
                               : m.title + " · " + names[hero]}
                           </b>
-                          <small>
-                            {active === 2 && g.turn < 9
-                              ? "Rewind after this turn. Collect anything you need to keep."
-                              : g.turn === 1
-                                ? "Plan the recipe here. Exchange finds exact cards from this decade."
-                                : goalText(m.id) + " Tap to plan."}
-                          </small>
+                          <small>{routeHelp()}</small>
                         </>
                       )}
                     </span>
@@ -1698,13 +1784,13 @@ export function Manor({ practice }: { practice: number }) {
               {destination !== undefined && (
                 <small>
                   {travel
-                    ? "From this position, allow at least " +
+                    ? "At two doors a phase, allow " +
                       travel +
                       " successful move" +
                       (travel === 1 ? "" : "s") +
                       " to reach the " +
                       rooms[destination] +
-                      ". Earlier movement can change this."
+                      ". A creation or an advanced lesson adds a door on 4+. A Personal note there prevents rests."
                     : "At the destination. Check again after the next resident phase."}
                 </small>
               )}
@@ -2075,7 +2161,12 @@ export function Manor({ practice }: { practice: number }) {
               </div>
               {kind(card) !== "Object" && !abilities.includes(key) && (
                 <>
-                  <small>Influence a resident · {rooms[here]}</small>
+                  <small>
+                    {key === "ribbon"
+                      ? "Browse possessions or choose a loose object below"
+                      : "Influence a resident"}{" "}
+                    · {rooms[here]}
+                  </small>
                   {residents((w) => {
                     select(w);
 
@@ -2092,7 +2183,15 @@ export function Manor({ practice }: { practice: number }) {
                 >
                   {choices.map((x) => (
                     <option key={x} value={x}>
-                      {label(x)}{" "}
+                      {g.table.some((c) => c.id === x)
+                        ? "Room · "
+                        : names[who] + " · "}
+                      {label(x)}
+                      {[...g.items, ...g.table].some(
+                        (i) => i.id === x && i.protectedFrom !== undefined,
+                      )
+                        ? " (protected)"
+                        : ""}{" "}
                       {source(x) < 0
                         ? quality(
                             g.items.find((i) => i.id === x)?.quality ??
@@ -2106,6 +2205,12 @@ export function Manor({ practice }: { practice: number }) {
               {kind(card) === "Object" && (
                 <>
                   <b>First claim · {rooms[here]}</b>
+                  {card.includes(":made:") && !card.startsWith("lesson") && (
+                    <small>
+                      Loss risk on a 1 after the claim. Play a Keeper’s Ribbon
+                      on the object here before ending this turn to protect it.
+                    </small>
+                  )}
                   <div className="v-forecast">
                     {[1, 2, 3, 4, 5, 6].map((roll) => {
                       const c = contenders(g, here, card, roll).winner;
@@ -2132,12 +2237,12 @@ export function Manor({ practice }: { practice: number }) {
                     ? "Already here."
                     : "From the " +
                       rooms[places[who]] +
-                      ", allow at least " +
+                      ", at two doors per phase allow " +
                       movesToHere +
                       " successful move" +
                       (movesToHere === 1 ? "." : "s.")}{" "}
-                  Two doors per phase on 2–6. A 1 means rest. Good Fortune only
-                  affects room checks. Applies in the {eras[active]}
+                  Good Fortune only affects room checks. Applies in the{" "}
+                  {eras[active]}
                   {active < 2 ? " and later decades" : ""}. The next reset
                   clears this invitation.
                 </small>
@@ -2148,10 +2253,14 @@ export function Manor({ practice }: { practice: number }) {
                   guaranteed check.
                 </small>
               )}
-              {kind(card) === "Resident" && (
-                <p>
-                  {names[who]} · {rooms[here]} · Until the end of this cycle
-                </p>
+              {key === "ribbon" && g.table.some((c) => c.id === extra) ? (
+                <p>Protects the winning claimant, whoever that is.</p>
+              ) : (
+                kind(card) === "Resident" && (
+                  <p>
+                    {names[who]} · {rooms[here]} · Until the end of this cycle
+                  </p>
+                )
               )}
               {abilities.includes(key) && (
                 <small>Lasts until the next jump back.</small>
@@ -2280,6 +2389,11 @@ export function Manor({ practice }: { practice: number }) {
                 ))}
               {g.history[last].frames
                 .filter((f) => !["Room dice", "Movement"].includes(f.phase))
+                .sort(
+                  (a, b) =>
+                    Number(["Craft", "Publication", "Loss"].includes(b.phase)) -
+                    Number(["Craft", "Publication", "Loss"].includes(a.phase)),
+                )
                 .map((f, i) => (
                   <div className="v-row" key={i}>
                     {f.object ? (
@@ -2298,7 +2412,10 @@ export function Manor({ practice }: { practice: number }) {
                     )}
                   </div>
                 ))}
-              {rollList(g.history[last])}
+              <details className="v-room-results">
+                <summary>All 16 room dice</summary>
+                {rollList(g.history[last])}
+              </details>
               {!g.history[last].changes.length && (
                 <p>Residents moved. No discoveries this turn.</p>
               )}
@@ -2350,10 +2467,30 @@ export function Manor({ practice }: { practice: number }) {
                             (x) => base(x.id) === base(lostIngredient.object!),
                           )
                         ? lostIngredient.title +
-                          ". Try changing when you leave the supplies, or protect an item already held with a ribbon."
+                          ". Try changing when you leave the supplies, or place a ribbon on the loose object before the claim."
                         : "Try leaving the skill books, material and tool in the favourite room across separate turns."
-                    : "Play an invitation at the destination early enough to reach it."}
+                    : "The object was ready. Invite " +
+                      names[hero] +
+                      " earlier and add a Personal note at the destination to prevent a rest."}
               </p>
+              <div className="v-journey">
+                <Resident w={hero} />
+                <span>
+                  <b>
+                    {names[hero]} · {rooms[g.places[2][hero]]}
+                  </b>
+                  <small>
+                    {
+                      g.history[8]?.frames.find(
+                        (f) => f.phase === "Movement" && f.who === hero,
+                      )?.text
+                    }{" "}
+                    {result.item
+                      ? "Carrying " + label(result.item.id) + "."
+                      : "Missing " + m.plan.name + "."}
+                  </small>
+                </span>
+              </div>
               {result.item && (
                 <b>
                   {names[hero]} · {rooms[g.places[2][hero]]} ·{" "}

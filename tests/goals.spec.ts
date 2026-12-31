@@ -308,3 +308,16 @@ test("touch hand review discards several cards in one undoable step", async ({
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.locator(".v-card")).toHaveCount(9);
 });
+test("choose highlights or every roll and still inspect the same whole phase", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".v-offer").first().click();
+  await page.locator(".v-commit .v-bright").click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  const mode = page.getByRole("button", { name: "Highlights", exact: true });
+  await mode.click();
+  await expect(page.getByRole("button", { name: "All events" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.locator("dialog .v-roll-list > span")).toHaveCount(16);
+});

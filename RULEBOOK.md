@@ -29,7 +29,7 @@ Use **Exchange** beside Undo, from the draw pile or from a hand card. Tap **Add 
 
 ## The household
 
-1. Residents move. A Formal invitation attracts a guest up to two spaces on 2+. A 1 means rest. An invitation lasts through this cycle.
+1. Residents move. A Formal invitation normally attracts a guest up to two spaces on 2+. A 1 usually means rest. An invitation lasts through this cycle.
 2. The traveller's final room goes first. The house works outwards by distance, rotating equally distant rooms. Each room has one die visible at its top right during playback. Pause, step, speed up or skip. Open History to replay a turn.
 3. Resolve loose objects in placement order. A resident can claim from anywhere on a passing roll. A 4+ needs at least four. The favourite has priority and always passes. The rotating resident order breaks other ties. Full mats skip claims. Worn items count towards the five-object limit. Return unclaimed deck cards to their original piles.
 4. Residents study, immediately make all eligible recipes, then check their possessions. Ingredients are consumed and tools stay. If two recipes need the same input the first eligible recipe uses it. A quality roll gives an imperfect result on 1–2, standard on 3–5 or perfect on 6. A resident rolling 1 on the loss check loses one unprotected object. Fresh creations are safe that decade.
@@ -134,3 +134,11 @@ For a new deal, the Clockwork bird needs a Tuned chime, the Enchanted violin use
 On turns four and five, if a Writing kit is still in the current deck after claims, the highest eligible favourite-room roll of 4+ finds it. Ties use resident order. The author needs space, a speciality below III and no pending book or kit. Watch for the publication and decide whether to collect it before the next phase. This automatic publication alone earns no household bonus.
 
 Every story has a second ending worth 20 extra points. Win with the named guest at the destination and the guest at level II or higher in the hero’s speciality. For Clara’s duet, Alice needs Performance II in the Gallery. You can prepare a second book and carry two invitations. All qualities qualify. When multiple unworn objects qualify, the best quality counts.
+
+### Planning a journey
+
+An invited guest carrying a crafted item or having learned a level II or III skill this cycle can travel three doors on a 4–6. A Personal note on the destination keeps that resident moving even on a 1. The invitation and note must name the same resident and room. Good Fortune affects room checks only. Movement happens before claims, so a book picked up this turn can help starting next turn.
+
+Playback starts in **Highlights**. This keeps the goal resident’s journey and decisions about cards, skipping empty rooms, other walks and safe checks. Switch to **All events** for the full sequence. Pause and Step always advances one event. Open the expandable dice list in the recap for every room roll.
+
+A Keeper’s Ribbon can protect an existing possession or a loose object in your room. Place the object, then apply the ribbon before ending the turn. The winning claimant gets the protection. It changes neither the odds nor the order. Picking it back up as the traveller or rewinding ends the protection.

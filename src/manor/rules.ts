@@ -25,6 +25,7 @@ type Acquisition = {
   era: number;
   requires: string[];
   madeBy?: number;
+  protectedFrom?: number;
 };
 type Effect = {
   id: string;
@@ -242,7 +243,12 @@ export function consequence(g: Game, id: string) {
   };
 }
 export const targets = (g: Game, k: string, w: number) =>
-  k === "ribbon" ? items(g, w).map((x) => x.id) : [];
+  k === "ribbon"
+    ? [
+        ...roomCards(g, at(g)).filter((x) => !x.id.startsWith("lesson")),
+        ...items(g, w),
+      ].map((x) => x.id)
+    : [];
 export function issue(g: Game, a: Action) {
   const r = at(g),
     w = a.who ?? person(g),
@@ -302,7 +308,7 @@ export function issue(g: Game, a: Action) {
       return "The room already holds three objects.";
   }
   if (k === "ribbon" && !targets(g, k, w).includes(a.extra ?? ""))
-    return "Choose an existing possession.";
+    return "Choose a possession or a loose object in this room.";
   return "";
 }
 export function perform(g: Game, a: Action) {
@@ -363,7 +369,10 @@ export function perform(g: Game, a: Action) {
   if (kind(id) === "Object") g.table.push({ id, room, era: e, requires: [] });
   else if (abilities.includes(k)) g.players[g.active].abilities.push(id);
   else if (k === "ribbon") {
-    g.items.find((i) => i.id === a.extra)!.protectedFrom = e;
+    const card = [...g.items, ...roomCards(g, room)].find(
+      (i) => i.id === a.extra,
+    )!;
+    card.protectedFrom = e;
     recycle(g, id);
   } else {
     if (k === "invite")
@@ -619,10 +628,16 @@ export function resolve(g: Game) {
     const n = die(g.seed, t, 21 + w),
       here = places[w],
       dest = invite(g, w);
+    const note = dest !== undefined && !!effect(g, "note", w, dest);
+    const inspired =
+      dest !== undefined &&
+      n >= 4 &&
+      (items(g, w).some((i) => i.id.includes(":made:")) ||
+        g.lessons.some((l) => l.who === w && l.level >= 2 && l.era <= e));
     const nearby = neighbors(g, here);
     const target = interest(g, w)?.room;
     const aim =
-      n === 1
+      n === 1 && !note
         ? here
         : (dest ??
           (n === 2
@@ -630,16 +645,25 @@ export function resolve(g: Game) {
             : n === 5
               ? homes[w]
               : (target ?? homes[w])));
-    const steps = dest === undefined ? 1 : 2;
+    const steps = dest === undefined ? 1 : inspired ? 3 : 2;
     const to = routeBetween(g, here, aim).slice(0, steps).at(-1) ?? here;
     for (let j = e; j < 3; j++) g.places[j][w] = to;
     report(
       "Movement",
       name + (here === to ? " stayed in " : " entered ") + rooms[to],
-      dest !== undefined && n !== 1
-        ? "Following an invitation to the " + rooms[dest] + "."
+      dest !== undefined && (n !== 1 || note)
+        ? (n === 1
+            ? "A personal note prevented a rest. "
+            : inspired
+              ? "Inspired by a creation or advanced lesson, up to three doors. "
+              : "") +
+            "Following an invitation to the " +
+            rooms[dest] +
+            "."
         : n === 1
-          ? "Resting this phase."
+          ? dest !== undefined
+            ? "Rolled 1 and rested. A Personal note at the destination prevents this."
+            : "Resting this phase."
           : n === 2
             ? "Exploring a nearby room."
             : "Drawn to the " + rooms[aim] + ".",
@@ -694,6 +718,8 @@ export function resolve(g: Game) {
         g.items.filter((i) => i.who === w).forEach((i) => (i.worn = false));
       if (c.madeBy === w) firstCollection.add(c.id);
       gain(w, c.id, c.requires, g.quality[c.id] ?? 4, wearable);
+      if (c.protectedFrom !== undefined)
+        g.items.at(-1)!.protectedFrom = c.protectedFrom;
       g.table = g.table.filter((x) => x !== c);
       report(
         "Claim",

@@ -7,8 +7,8 @@
 - [x] 2.1 Address first-turn and planning friction — verify: npm run build
 - [x] 2.2 Verify desktop and touch play and release round one — verify: npm run e2e -- tests/goals.spec.ts
 - [x] 2.3 Improve strategy and resident choices and check all six routes — verify: npm test
-- [ ] 2.4 Verify and publish round two — verify: npm run e2e -- tests/goals.spec.ts
-- [ ] 2.5 Improve feedback and balance and measure effects — verify: npm run balance -- --development
+- [x] 2.4 Verify and publish round two — verify: npm run e2e -- tests/goals.spec.ts
+- [x] 2.5 Improve feedback and balance and measure effects — verify: npm run balance -- --development
 - [ ] 2.6 Verify and publish round three — verify: npm run e2e -- tests/goals.spec.ts
 ## 3. Confirmation
 - [ ] 3.1 Compare holdout and frozen candidates — verify: npm run balance -- --holdout

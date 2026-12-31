@@ -154,3 +154,52 @@ it("the maker safely collects a fresh room craft and it is exposed again the fol
   expect(ones).toBeGreaterThan(1);
   expect(exposed).toBe(true);
 });
+import { routeBetween } from "./rules";
+it("a handmade item rewards planning on long journeys and a note can rescue a rest", () => {
+  let helped = 0,
+    rests = 0;
+  for (let seed = 1; seed < 100; seed++) {
+    const g = start(1, seed);
+    const far = g.layout.find((r) => routeBetween(g, homes[1], r).length >= 3)!;
+    g.effects.push({ id: "invite", era: 0, who: 1, room: far, until: 3 });
+    const plain = structuredClone(g);
+    g.effects.push({ id: "note", era: 0, who: 1, room: far, until: 3 });
+    g.items.push({
+      id: "prism:made:0:0",
+      era: 0,
+      who: 1,
+      quality: 4,
+      worn: false,
+      requires: [],
+    });
+    resolve(g);
+    resolve(plain);
+    const n = g.history[0].frames.find(
+      (f) => f.phase === "Movement" && f.who === 1,
+    )!.roll!;
+    if (n === 1) rests++;
+    if (n >= 4) helped++;
+    expect(routeBetween(plain, homes[1], plain.places[0][1])).toHaveLength(
+      n === 1 ? 0 : 2,
+    );
+    expect(routeBetween(g, homes[1], g.places[0][1])).toHaveLength(
+      n >= 4 ? 3 : 2,
+    );
+  }
+  expect(helped * rests).toBeGreaterThan(0);
+});
+import { isProtected, targets } from "./rules";
+it("lets a traveller protect a loose creation but never designate the winner", () => {
+  const g = start(5);
+  g.players[0].room = homes[1];
+  const id = "rose:made:5:4:0",
+    ribbon = "ribbon:0:17";
+  g.hand.push(id, ribbon);
+  expect(perform(g, { op: "play", id })).toBe(true);
+  expect(targets(g, "ribbon", 5)).toContain(id);
+  expect(perform(g, { op: "play", id: ribbon, extra: id })).toBe(true);
+  resolve(g);
+  const item = g.items.find((i) => i.id === id)!;
+  expect(item.who).toBe(1);
+  expect(isProtected(item, 0)).toBe(true);
+});
