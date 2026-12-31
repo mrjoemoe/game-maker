@@ -15,6 +15,7 @@ export function Recipe({pi,g,w,e}:{pi:number,g?:Game,w?:number,e?:number}){
  const n=g?needs(g,pi,reader,e):null
  return <div className="v-recipe">
  {[[skills[p.skill]+' '+roman[p.level],n?.learned],[label(p.material),!!n?.material],[label(p.tool),!!n?.tool]].map(([name,met],i)=><span key={i} className={met?'v-yes':''}>{met?<Check size={14}/>:<i/>}{name}</span>)}
+ {g?.table.filter(x=>x.who===reader&&[p.material,p.tool].some(k=>k===base(x.id))).map(x=><span key={x.id}>{label(x.id)} awaiting {rooms[x.room]} roll · {percent(odds(g,reader,x.room))}</span>)}
  </div>
 }
 export function Library({g,initial='',select}:{g?:Game,initial?:string,select?:(pi:number)=>void}){

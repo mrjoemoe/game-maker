@@ -3,7 +3,7 @@ import {Bell,BookOpen,Check,ChevronRight,Clock,Compass,Crown,Dices,DoorOpen,Flag
 import {names,rooms,eras,years,homes,traits,affinity,roman} from '../content'
 import {path} from '../game'
 import {Face} from '../art'
-import {base,colors,goals,goalText,guides,skills,plans,kind,info,label,source,abilities} from './catalog'
+import {base,colors,epilogues,goals,goalText,guides,skills,plans,kind,info,label,source,abilities} from './catalog'
 import {at,goal,person,start,perform,items,project,effect,level,issue,steps,era,occupied,publications,roomCards,percent,odds,outcome,targets,intention,needs,quality,consequence,type Game,type Action} from './rules'
 import {guided,offer,actionMatches,type Deal} from './guide'
 import {SymbolCard,Vignette,tint,roomColor} from './Art'
@@ -18,7 +18,7 @@ function resume(p:number):Save|null{
 }
 const newOffers=()=>offer(1+Math.floor(Math.random()*999999))
 const guideURL=(i:number)=>'#walkthrough/'+guides[i].slug
-const fontSize=18
+
 function Sheet({title,wide,close,children}:{title:string,wide:boolean,close:()=>void,children:ReactNode}){
  const ref=useRef<HTMLDialogElement>(null)
  useEffect(()=>{const d=ref.current!;d.showModal();return ()=>d.close()},[])
@@ -59,7 +59,7 @@ export function Manor({practice}:{practice:number}){
  const step=matched?script[moves.length]:undefined,next=assist?step?.action:undefined
  const report=g.history[trace],frame=report?.frames[offset],places=frame?.places??g.places[now]
  const title=panel==='room'?rooms[room]:panel==='resident'?names[who]:panel==='play'?label(card):titles[panel]
- const close=()=>show('')
+ const close=()=>{if(['map','resident','cell','deck'].includes(panel))inspect(-1);show('')}
  const [last,remember]=useState(-1)
  useEffect(()=>{
   if(!save)return
@@ -71,10 +71,12 @@ export function Manor({practice}:{practice:number}){
  function guide(i:number){if(practice===i)launch(guided(i));else location.hash=guideURL(i)}
  function replay(i:number){close();watch(i);seek(0);pause(false);inspect(-1)}
  function finish(){remember(trace);watch(-1);show(g.done&&trace===8?'end':'summary')}
- function advance(){if(offset+1>=report.frames.length)finish();else seek(offset+1)}
+ function advance(){let i=offset+1
+ while(!paused&&i<report.frames.length&&report.frames[i].phase==='Room dice'&&report.frames[i].text==='No loose objects.')i++
+ if(i>=report.frames.length)finish();else seek(i)}
  useEffect(()=>{
  if(!frame||paused||panel)return
- const timer=setTimeout(advance,fast?90:frame.phase==='Room dice'?155:frame.phase==='Movement'||frame.phase==='Kept'?450:1450)
+ const timer=setTimeout(advance,fast?90:frame.phase==='Room dice'?155:frame.phase==='Movement'||frame.phase==='Kept'?300:1150)
  return ()=>clearTimeout(timer)
  },[trace,offset,fast,paused,panel])
  const allowed=(a:Action)=>!guidedMode||!!next&&actionMatches(next,a)
@@ -139,6 +141,10 @@ export function Manor({practice}:{practice:number}){
  })}</div>
  }
  const key=base(card),current=plans[pi],stats=items(g,who,now),job=project(g,who,now)
+ const planned=g.projects.find(p=>p.who===who)
+ const assign:Action={op:'project',who,id:current.id}
+ const repair=stats.find(i=>base(i.id)===current.id&&i.quality<4)
+ const timing=planned&&<div className="v-step"><b>{plans[planned.plan].name} · {rooms[planned.room]}</b><small>Scheduled from {eras[planned.era]} · {planned.era>active?'Resumes on turn '+(g.turn+planned.era-active):'Attempts after claims this phase'} · {percent(odds(g,who,planned.room,'craft',planned.era))} project check</small></div>
  const play:Action={op:'play',id:card,who,extra:extra||undefined,...(key==='kit'||key==='notebook'?{skill:subject}:{})}
  const walk:Action={op:'walk',room}
  const choices=targets(g,key,who)
@@ -158,7 +164,7 @@ export function Manor({practice}:{practice:number}){
  {blocked&&<small>Storage is full. This session may not resume on reload.</small>}
  {!save?<div className="v-home">
  <div className="v-intro"><div className="v-kicker">Solo adventure &nbsp; ✦ &nbsp; Nine turns</div><h1>Choose your story</h1><p>Travel through three decades. Shape the lives of six residents.<br/>Can you bring one of these moments to life?</p></div>
- <button className="v-learn" onClick={()=>guide(0)}><BookOpen size={18}/>First time? Play the tutorial <ChevronRight size={16}/></button>
+ <button className="v-learn" onClick={()=>guide(0)}><BookOpen size={18}/>Tutorial · Alice’s Midnight Dress <ChevronRight size={16}/></button>
  {offerCards}
  <div className="v-row v-center"><button className="v-btn" onClick={()=>dealMore(newOffers())}><RotateCcw size={15}/>Deal three more</button><button className="v-btn" onClick={()=>show('rules')}>How to play</button></div>
  </div>:<>
@@ -171,7 +177,7 @@ export function Manor({practice}:{practice:number}){
  </div>:now!==active?<button className="v-guide" onClick={()=>inspect(-1)}>Viewing {eras[now]} · Return to {eras[active]} <ArrowRight size={16}/></button>:
  pin>=0?<button className="v-guide" onClick={()=>follow(-1)}>{names[pin]} · Object acquisition odds <X size={16}/></button>:
  <button className="v-guide" onClick={()=>show(g.done?'end':'steps')}><Compass size={20}/>
- <span className="v-grow">{g.done?<b>{result.win?'History restored':'History unsettled'} · {result.points} points</b>:assist&&step?<><b>Step {moves.length+1} · {step.title}</b><small>{step.why}</small></>:<><b>{m.title} · {names[hero]}</b><small>{goalText(m.id)} Tap for a walkthrough.</small></>}</span><ChevronRight size={17}/></button>}
+ <span className="v-grow">{g.done?<b>{result.win?'History restored':'History unsettled'} · {result.points} points</b>:assist&&step?<><b>Step {moves.length+1} · {step.title}</b><small>{moves.length===0?goalText(m.id):step.why}</small></>:<><b>{m.title} · {names[hero]}</b><small>{goalText(m.id)} Tap for a walkthrough.</small></>}</span><ChevronRight size={17}/></button>}
  </div>
  <div className="v-right v-side"><button className="v-kicker" onClick={()=>show('goal')}><Target size={17}/>Your goal<ChevronRight size={15}/></button>{quest()}
  <button className="v-btn" aria-current={next?.op==='project'?'step':undefined} onClick={()=>openProject()}><Hammer size={16}/>Projects</button>
@@ -186,6 +192,7 @@ export function Manor({practice}:{practice:number}){
  <div className="v-tabs">{[['roster',Users,'Residents'],['player',Hourglass,'Player'],['project',Hammer,'Projects'],['deck',Layers,'Cards'],['goal',Flag,'Goal']].map(([p,Icon,text]:any)=><button key={p} aria-current={p==='project'&&next?.op==='project'?'step':undefined} onClick={()=>p==='project'?openProject():show(p)}><Icon size={19}/>{text}</button>)}</div>
  </>}
  {panel&&<Sheet key={panel} title={title} close={close} wide={['map','cards','choices'].includes(panel)}>
+ {look>=0&&trace===-1&&<button className="v-btn" onClick={()=>inspect(-1)}>Viewing {eras[now]} · Return to {eras[active]}</button>}
  {panel==='choices'&&<><p>Choosing a goal replaces the current normal game.</p>{offerCards}</>}
  {panel==='menu'&&<><small>{save?'Deal '+g.seed+' · '+m.title:'Solo edition'}</small>
  {guidedMode?<button className="v-btn v-bright" onClick={()=>location.hash=''}>Return to my game</button>:<button className="v-btn v-bright" onClick={()=>save?reset():guide(0)}>{save?'New game':'Play tutorial'}</button>}
@@ -205,7 +212,8 @@ export function Manor({practice}:{practice:number}){
  {writing&&g.hand.map(id=><button key={id} className="v-btn" disabled={!!issue(g,{op:'redraw',id})||guidedMode} onClick={()=>act({op:'redraw',id})}>Exchange {label(id)}</button>)}
  <button className="v-btn" onClick={()=>{read('');show('cards')}}>Card library · 180 cards</button>
  <details><summary>In this draw pile</summary><p>{g.piles[now].map(label).sort().join(' · ')}</p></details></>}
- {panel==='goal'&&<>{quest()}<p>{m.story}</p><button className="v-btn v-bright" onClick={()=>openProject()}>View recipe</button><button className="v-btn" onClick={()=>show('steps')}>Step-by-step guide</button><button className="v-btn" onClick={()=>openResident(hero)}>Inspect {names[hero]}</button></>}
+ {panel==='goal'&&<>{quest()}<p>{m.story}</p>
+ <b>Bonus opportunities · 20 points each</b><small>Perfect finish · Involve three residents ({new Set(g.contributors).size}/3) · Avoid Precise Instructions</small><button className="v-btn v-bright" onClick={()=>openProject()}>View recipe</button><button className="v-btn" onClick={()=>show('steps')}>Step-by-step guide</button><button className="v-btn" onClick={()=>openResident(hero)}>Inspect {names[hero]}</button></>}
  {panel==='player'&&<><div className="v-hero"><Hourglass size={36}/><span><h2>Time traveller</h2><small>{rooms[here]} · {g.unused} banked points</small></span></div>
  <p>{g.doors} doors · {g.plays} plays · {g.hand.length}/5 cards</p>
  <b>Abilities · {self.abilities.length}/2</b>{self.abilities.map(id=><p key={id}>{label(id)} · {info(id)}</p>)}
@@ -227,14 +235,14 @@ export function Manor({practice}:{practice:number}){
  <b>Inventory · {stats.filter(i=>!i.worn).length}/3 + {stats.some(i=>i.worn)?1:0}/1 worn</b>
  {stats.map(x=><div key={x.id} className="v-row"><SymbolCard id={x.id}/><span className="v-grow">{label(x.id)} {x.worn?'· worn':''}<small>{quality(x.quality)} · {x.protected?'Protected':'Loss on 1'}</small></span>{writing&&here===places[who]&&call({op:'drop',id:x.id,who},'Drop')}</div>)}
  {g.effects.filter(x=>x.who===who&&x.era<=now).map(x=><p key={x.id}>{label(x.id)} · {rooms[x.room]} · {info(x.id)} {x.until===9?'Through final Future':'This phase'}</p>)}
- <b>{job?'Making '+plans[job.plan].name+' · '+rooms[job.room]:'No active project'}</b>
+ {timing??<b>No active project</b>}
  {job&&<Recipe pi={job.plan} g={g} w={who} e={now}/>}
  <button className="v-btn" onClick={()=>{openProject(job?.plan);select(who)}}>Projects</button>
  <button className="v-btn" onClick={()=>{follow(who);close()}}>Show claim odds on the board</button>
  <button className="v-btn" onClick={()=>show('map')}>Shared mat</button>
  <details><summary>Personal history</summary>{g.history.flatMap(h=>h.frames.filter(f=>f.who===who).map((f,i)=><p key={h.turn+'-'+i}>T{h.turn} · {f.title}</p>))}</details></>}
  {panel==='room'&&<>
- <div className="v-hero" style={tint(roomColor(room))}><Vignette r={room}/><span>{here===room?'You are here':steps(g,room)+' doors away'}<small>{homes.includes(room)?'★ '+names[homes.indexOf(room)]+' always succeeds here':'One shared die for everyone'}</small></span></div>
+ <div className="v-hero" style={tint(roomColor(room))}><Vignette r={room}/><span>{here===room?'You are here':steps(g,room)+(steps(g,room)===1?' door away':' doors away')}<small>{homes.includes(room)?'★ '+names[homes.indexOf(room)]+' always succeeds here':'One shared die for everyone'}</small></span></div>
  {writing&&here!==room&&<>{call(walk,'Walk to '+rooms[room])}<small>{issue(g,walk)||[here,...path(here,room)].map(r=>rooms[r]).join(' → ')}</small></>}
  {writing&&here===room&&<>
  {publications(g).length>0&&<p>A published manual is ready. Carry it back to teach a higher level.</p>}
@@ -254,9 +262,12 @@ export function Manor({practice}:{practice:number}){
  {residents()}<Recipe pi={pi} g={g} w={who} e={now}/>
  <p>{names[who]} can start once all three requirements are met. {rooms[here]} · {percent(odds(g,who,here,'craft',now))} room check, then roll for quality.</p>
  <small>1 retry · 2–3 imperfect · 4–5 standard · 6 perfect. Keep the tool. Spend the material.</small>
- {job&&<b>Current project · {plans[job.plan].name} at {rooms[job.room]}</b>}
- {call({op:'project',who,id:current.id},job?'Replace project':'Assign to '+names[who])}
- {occupied(g)&&<small>Already played here. Walk to another room.</small>}</>}
+ {timing}
+ {repair&&<p>An imperfect copy is held. Reassigning repairs it with the skill and tool, without consuming new material.</p>}
+ <small>Uses this room’s placement. Claims resolve before crafting, so you can assign while ingredients await their rolls.</small>
+ {issue(g,assign)&&<p>{issue(g,assign)}</p>}
+ {call(assign,planned?'Replace project':repair?'Repair with '+names[who]:'Assign to '+names[who])}
+ </>}
  {panel==='play'&&<>
  <div className="v-hero"><SymbolCard id={card} size={40}/><span><b>{kind(card)} · {source(card)<0?'Crafted':eras[source(card)]}</b><small>{info(card)}</small></span></div>
  {!abilities.includes(key)&&!['hour','quick','passage','foresight','resource','unlock'].includes(key)&&<><small>{kind(card)==='Object'?'Nominate a resident':'Choose a resident'} · {rooms[here]}</small>{residents(w=>{select(w);study(w);option(targets(g,key,w)[0]??'')})}</>}
@@ -266,6 +277,11 @@ export function Manor({practice}:{practice:number}){
  {kind(card)==='Resident'&&<p>{names[who]} · {rooms[here]} · {['spark'].includes(key)?'This phase':'Applies forward through the final Future'}</p>}
  {key==='resource'&&<small>Also return {label(g.hand.filter(i=>i!==card).at(-1)??'')}.</small>}
  {abilities.includes(key)&&<small>Lasts until the next jump back. Replaces your oldest ability if full.</small>}
+ {kind(card)==='Resident'&&['note','music','curious','family','drawer','lamp'].includes(key)&&(()=>{
+ const type=key==='lamp'?'study':'claim',preview=structuredClone(g)
+ if(!perform(preview,play))return null
+ return <b>{type==='study'?'Learning':'Claim'} chance · {percent(odds(g,who,here,type))} → {percent(odds(preview,who,here,type))}</b>
+ })()}
  {issue(g,play)&&<p>{issue(g,play)}</p>}
  {call(play,'Play in '+rooms[here])}
  {!guidedMode&&<button className="v-btn" disabled={!writing||!!issue(g,{op:'redraw',id:card})} onClick={()=>act({op:'redraw',id:card})}>Exchange with {eras[active]} deck</button>}
@@ -277,10 +293,13 @@ export function Manor({practice}:{practice:number}){
  {last%3===2&&last===g.turn-2&&<p>Carried back · {g.hand.slice(0,g.hand.length-g.drawn).map(label).join(', ')||'Empty hand'}</p>}
  <button className="v-btn v-bright" onClick={close}>Continue · {eras[active]} {years[active]} <ArrowRight size={16}/></button><button className="v-btn" onClick={()=>show('history')}>Review rolls</button></>}
  {panel==='end'&&<><div className="v-finale" style={tint(colors[hero])}><Resident w={hero}/><SymbolCard id={m.product} size={35}/><Vignette r={m.room}/></div><h2>{result.win?'History restored':'History unsettled'} · {result.points} points</h2>
- <p>{result.win?names[hero]+' stands in the '+rooms[m.room]+' with the '+m.plan.name+'. '+m.story:!result.item?'Try teaching at the favourite room, assigning the recipe and protecting the finished object.':'Play an invitation at the destination early enough to reach it.'}</p>
+ <p>{result.win?epilogues[plans.indexOf(m.plan)]:!result.item?'Try teaching at the favourite room, assigning the recipe and protecting the finished object.':'Play an invitation at the destination early enough to reach it.'}</p>
+ {result.item&&<b>{names[hero]} · {rooms[g.places[2][hero]]} · {quality(result.item.quality)} {m.plan.name}</b>}
+ {readBest(m.id)>0&&!guidedMode&&<small>Best for this story · {Math.max(readBest(m.id),result.win?result.points:0)}</small>}
  <b>{result.win?'+100':'0'} · {m.title}</b>
  {result.bonuses.map((b,i)=><span key={i}>{b?'+20':'0'} · {['Perfect quality','Three residents involved','Without Precise Instructions'][i]}</span>)}
  <span>+{g.unused} · Unused placements</span>
+ <small>Precise Instructions guarantees ordinary room checks for a phase. Using it costs the 20-point bonus.</small>
  <button className="v-btn v-bright" onClick={()=>guidedMode?location.hash='':reset()}>{guidedMode?'Return to my game':'Choose another story'}</button>
  <button className="v-btn" onClick={()=>launch(deal)}>Replay this deal</button>
  <button className="v-btn" onClick={()=>show('history')}>Review history</button></>}

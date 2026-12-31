@@ -95,3 +95,29 @@ export function info(id:string){
  const plansUsing=plans.filter(p=>p.material===k||p.tool===k)
  return playerEffects[k]?.[1]||npcEffects[k]?.[1]||(plansUsing.length?'Used for '+plansUsing.map(p=>p.name).join(', ')+'.':'Spare supplies. A resident can trade this for the raw material in their active project.')
 }
+export const epilogues=[
+ 'Alice steps out on the last chime. By the time she turns, three guests have asked for a fitting.',
+ 'Alice opens the first page. Her grandmother’s stories have readers again.',
+ 'Every silver stitch catches the light as Alice takes the first dance.',
+ 'Alice lifts the lace into the light. Her mother’s unfinished pattern is whole.',
+ 'Edmund dims the lamps. A hundred tiny stars glide across the ceiling, without a single flame.',
+ 'The bird opens its brass wings. Clara catches the thirteenth note and sings it back.',
+ 'Edmund closes the switch. Warm light spills through every window of Blackwood Manor.',
+ 'The family gathers around the telescope just as the comet clears the trees.',
+ 'Clara draws her bow. Her sister recognises the first bar and joins in.',
+ 'The cylinder turns and the forgotten lullaby fills the house.',
+ 'The audience is still cheering when Clara takes off her mask.',
+ 'Clara bows to the kitchen staff. The cook sets down a tray to lead the applause.',
+ 'The shuttle flies. Thomas puts the next length of thread into an apprentice’s hands.',
+ 'Thomas lifts the roof of his model. A path through the ruined wing becomes clear.',
+ 'The key turns once. A long-hidden staircase opens behind the panelling.',
+ 'The cabinet clicks open and Thomas unfolds the missing will.',
+ 'Margaret turns the tiny portrait into the light. She finally knows who inherited the house.',
+ 'A reply arrives just before midnight. The last chair at Margaret’s table is filled.',
+ 'Margaret hangs the portrait. Three generations look back at her.',
+ 'The ink dries. For the first time in years, both families hold keys to the observatory.',
+ 'Henry offers the flower. Margaret carefully presses a white petal into her journal.',
+ 'Frost whitens the windows. The first new orchid opens behind the glass.',
+ 'Henry hands over his notes. By morning, every gardener in the county knows the remedy.',
+ 'The motor keeps warm air circulating through the glasshouse. Henry serves summer fruit in December.'
+]
