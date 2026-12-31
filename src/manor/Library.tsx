@@ -14,7 +14,7 @@ import {
   goalText,
   colors,
 } from "./catalog";
-import { goal, needs, odds, percent, type Game } from "./rules";
+import { era, goal, needs, odds, percent, type Game } from "./rules";
 import { SymbolCard, tint } from "./Art";
 const collection = [
   ...decks.flatMap((deck, e) =>
@@ -31,7 +31,7 @@ const collection = [
   ...plans.map((p, i) => ({
     name: p.name,
     id: p.id,
-    type: "Project",
+    type: "Recipe",
     text:
       skills[p.skill] +
       " " +
@@ -96,7 +96,7 @@ export function Recipe({
       {g?.table
         .filter(
           (x) =>
-            x.who === reader &&
+            x.era <= (e ?? era(g)) &&
             [p.material, p.tool].some((k) => k === base(x.id)),
         )
         .map((x) => (
@@ -193,7 +193,7 @@ export function Library({
                 className="v-btn v-bright"
                 onClick={() => select(detail.pi)}
               >
-                View project
+                View recipe
               </button>
             )}
           </>
@@ -232,7 +232,7 @@ export function Library({
           onChange={(e) => set(e.target.value)}
         >
           <option value="">All types</option>
-          {["Object", "Player", "Resident", "Project", "Skill", "Goal"].map(
+          {["Object", "Player", "Resident", "Recipe", "Skill", "Goal"].map(
             (v) => (
               <option key={v}>{v}</option>
             ),
@@ -309,7 +309,6 @@ export function OddsTable({
         >
           <option value="claim">Taking an object</option>
           <option value="study">Learning</option>
-          <option value="craft">Project check</option>
         </select>
       </div>
       <p>

@@ -15,7 +15,11 @@ Select **Tutorial · Alice’s Midnight Dress** or open **Walkthroughs** from th
 | [A Garden of Secrets](https://homelab-main.tail0efb25.ts.net:8448/#walkthrough/garden) | Coordinate Henry and Margaret for a gift |
 | [The Thirteenth Bell](https://homelab-main.tail0efb25.ts.net:8448/#walkthrough/bell) | Teach three residents and reunite two of them |
 
-The previous edition and its saved games are available through **Game menu → Open the classic edition** or by appending `?classic` to the base URL. It retains its own four-action rules and test suite.
+You start with three cards, then draw two each turn. Swipe across the hand on a phone. Play or discard down to seven to end the turn. Choose **Claim order** to inspect who competes for objects and which rooms go first. On a phone it is inside **Residents**. The **Resident handbook** shows each recipe and its destination. Walk to the author’s favourite room and collect a new manual before the next claims.
+
+Autonomous play uses a fresh save slot because earlier deals contained assigned work and different card counts. The earlier data is left intact in browser storage.
+
+The classic edition and its saved games are available through **Game menu → Open the classic edition** or by appending `?classic` to the base URL. It retains its own four-action rules and test suite.
 
 ## Verification
 

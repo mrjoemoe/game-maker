@@ -110,3 +110,46 @@ The reference policy measures whether offered deals have a winning line. It is i
 ## Devices
 
 Automated Chromium tests cover normal and practice saves, phone navigation, interactive guides, step highlighting, replay, responsive layout and offline play. Mobile WebKit runs use touch with 390×664, 375×548, 844×330 and 430×740 viewports. Each run uses the ordinary guided moves, pause, step, skip and reload. No physical iPhone was available.
+
+# Autonomous residents · 31 December 2026
+
+## Independent browser play
+
+Three separate testers played nine turns on fresh saves. Each chose a motivation before evaluating the controls. These are agent playtests, not a survey of human players.
+
+| Story and device | Motivation and result | What happened |
+| --- | --- | --- |
+| The Thirteenth Bell · 418 · 390×664 | Reunite Edmund and Clara to hear the missing hour. Guided win at 139 before the revision. | Edmund claimed the bird remotely from the Observatory. Discarding Clara’s spare primer missed a chance to teach her. The revised route uses it and earns the three-resident bonus. |
+| An Empty Stage · 978900 · 1024×768 | Help Clara play the tune her sister remembers. Unguided win at 155. | Clara beat Margaret on a qualifying Gallery roll of 2. Favourite priority won the Ballroom kit even when Clara was last. A ribbon saved the violin when the strings were lost. |
+| An Open Exhibition · 436109 · desktop | Rebuild the lost wing with Thomas. Loss at 58. | Thomas lost Hardwood on turn 6 before he could build. His tools were safe. The next draw missed Hardwood and recovery looked unlikely. The old loss message suggested protecting a finished object that never existed. |
+
+| Tester | Clarity | Motivation | Choice | Discovery | Depth | Feedback | Pacing | Replay |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Bell | 4 | 4 | 2 | 5 | 4 | 4 | 3 | 4 |
+| Stage | 4 | 5 | 4 | 4 | 4 | 5 | 3 | 4 |
+| Exhibition | 4 | 4 | 3 | 4 | 3 | 3 | 2 | 3 |
+
+All ratings are out of five. A guided route deliberately limits choices. The slower phase helps with a close contest, though testers skipped routine turns. A late loss can still cost a game.
+
+## Corrections and replay
+
+- The ribbon now starts in its own decade. The loss log names the destination deck and next opportunity to draw from it. The final report checks for lost ingredients and uncollected creations.
+- The handbook distinguishes future output from an existing object. The claim report lists the winner first. Invitations explain how earlier movement can change a later visit.
+- Tightened the tablet roster so all six names fit. Added scroll arrows, retained swipe and moved the next guided card into view. The first arrow test exposed the old five-column hand grid under the new scrolling row. Removing that constraint restored full-width scrolling.
+- Replayed the four revised walkthroughs by touch in mobile WebKit with a midgame reload, pause, step and skip. Dress earned 158 at 390×664, Library 138 at 375×548, Garden 158 at 844×330 and Bell 158 at 430×740. These are emulated viewports.
+
+## Balance campaign
+
+Run `npm run balance -- 360`. Each strategy gets 30 examples per goal across 48 goals. The simulator checks all 90 physical deck cards after actions, room and resident capacity, the end hand, coverage of twelve room rolls and six resident seats, cleanup and completion of the verified route. Each deal is screened for an attainable solution. Results describe these strategies on the screened distribution.
+
+| Strategy | Wins across 1,440 games |
+| --- | ---: |
+| Random play | 0.0% |
+| Beginner using a convenient tool room | 31.2% |
+| Collector | 61.1% |
+| Teacher using favourite rooms and claim forecasts | 88.7% |
+| Manipulator | 74.9% |
+| Craftsman placing the tool early | 32.2% |
+| Planner following the validated walkthrough | 100.0% |
+
+Room choice matters. The high success rate with favourite rooms suits an introductory puzzle. The planner follows a known solution, so its result measures walkthrough reliability. A second run after the corrections passed all 10,080 games again.

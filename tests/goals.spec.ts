@@ -9,7 +9,7 @@ test("offers three goals and a complete card collection", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.locator(".v-offer").first().click();
   await expect(page.locator(".v-room")).toHaveCount(12);
-  await expect(page.locator(".v-card")).toHaveCount(5);
+  await expect(page.locator(".v-card")).toHaveCount(3);
   await page.getByText("Shared mat", { exact: true }).click();
   await expect(page.locator("dialog td")).toHaveCount(72);
 });
@@ -75,9 +75,7 @@ test("shows the tutorial objective and keeps End turn above the mobile navigatio
   expect(end!.y + end!.height).toBeLessThanOrEqual(nav!.y);
   expect(end!.y + end!.height).toBeLessThanOrEqual(664);
 });
-test("explains scheduled project and returns from a preview inside the play dialog", async ({
-  page,
-}) => {
+test("returns from a preview inside the play dialog", async ({ page }) => {
   await page.goto("/");
   await page.locator(".v-offer").first().click();
   await page.locator(".v-era").nth(1).click();
@@ -126,4 +124,87 @@ test("ordinary game can win from hints with a saved undo and a faithful replay",
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Results", exact: true }).click();
   await expect(page.locator("dialog")).toContainText("History restored");
+});
+test("room contents, open placement, independent recipes and all twelve dice are visible", async ({
+  page,
+}) => {
+  await page.goto("/#walkthrough/dress");
+  const tile = (n: number) => page.locator('[data-room="' + n + '"]');
+  await tile(4).hover();
+  await expect(tile(4).getByRole("tooltip")).toContainText("Alice", {
+    timeout: 1800,
+  });
+  await page
+    .getByRole("button", { name: "Resident handbook", exact: true })
+    .click();
+  await expect(page.locator("dialog")).toContainText("Writing kit");
+  await expect(page.locator("dialog")).toContainText("Midnight dress");
+  await expect(page.locator("dialog")).not.toContainText("Assign");
+  await page.keyboard.press("Escape");
+  await tile(4).click();
+  await page.locator("dialog [aria-current=step]").click();
+  await page.locator(".v-card").first().click();
+  await expect(page.locator("dialog .v-select")).toHaveCount(0);
+  await expect(page.locator("dialog")).toContainText("First claim");
+  await page.locator("dialog [aria-current=step]").click();
+  await tile(4).click();
+  await expect(page.locator(".v-room-objects")).toContainText("Weaving primer");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "End turn", exact: true }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.locator("[data-roll]")).toHaveCount(12);
+  const before = await page.locator("[data-roll]").allTextContents();
+  await page.getByRole("button", { name: "Step", exact: true }).click();
+  expect(await page.locator("[data-roll]").allTextContents()).toEqual(before);
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.locator("dialog .v-roll-list")).toContainText("Library");
+});
+test("a full hand draws past seven then needs free discards before ending", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".v-offer").first().click();
+  const end = page.locator(".v-commit .v-bright");
+  for (const count of [5, 7, 9]) {
+    await end.click();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: /Continue/ }).click();
+    await expect(page.locator(".v-card")).toHaveCount(count);
+  }
+  await expect(end).toBeDisabled();
+  for (let i = 0; i < 2; i++) {
+    await page.locator(".v-card").last().click();
+    await page
+      .getByRole("button", { name: "Discard card", exact: true })
+      .click();
+  }
+  await expect(end).toBeEnabled();
+  await expect(page.locator(".v-budget .v-on")).toHaveCount(6);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(end).toBeDisabled();
+});
+test("all six names fit on tablet and a long hand has visible navigation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+  await page.locator(".v-offer").first().click();
+  const height = await page
+    .locator(".v-left .v-list b")
+    .evaluateAll((list) =>
+      Math.max(...list.map((x) => x.getBoundingClientRect().height)),
+    );
+  expect(height).toBeLessThan(26);
+  const end = page.locator(".v-commit .v-bright");
+  for (let i = 0; i < 3; i++) {
+    await end.click();
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
+    await page.getByRole("button", { name: /Continue/ }).click();
+  }
+  const box = (await end.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(768);
+  await page
+    .getByRole("button", { name: "Earlier cards" })
+    .click({ timeout: 1800 });
+  await expect(page.locator(".v-card").first()).toBeInViewport({ ratio: 0.9 });
 });

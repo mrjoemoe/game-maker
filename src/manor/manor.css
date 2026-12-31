@@ -1690,3 +1690,233 @@
     justify-self: end;
   }
 }
+.v-occupants {
+  position: absolute;
+  display: none;
+  bottom: 72%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 180px;
+  border-radius: 10px;
+  color: #ffedc1;
+  padding: 9px 13px;
+  background: #0e302b;
+  border: 1px solid #dca65b;
+  box-shadow: 0 6px 16px #0004;
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 6;
+}
+.v-occupants small {
+  display: block;
+  font-weight: 400;
+}
+.v-room:is(:hover, :focus-visible) {
+  z-index: 5;
+}
+.v-room:focus-visible .v-occupants {
+  display: block;
+}
+@media (hover: hover) {
+  .v-room:hover .v-occupants {
+    display: block;
+  }
+}
+.v-room:nth-child(4n + 1) .v-occupants {
+  left: 0;
+  transform: none;
+}
+.v-room:nth-child(4n) .v-occupants {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.v-room .v-die {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff7dc;
+  border: 2px solid #603d24;
+  color: #382311;
+  width: clamp(26px, 3.1vw, 40px);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 7px;
+  font-size: clamp(17px, 2.15vw, 25px);
+  font-weight: 800;
+  z-index: 2;
+}
+.v-lit .v-die {
+  color: #ffdb89;
+  background: #0e302b;
+  border-color: #ffdb89;
+}
+.v-roll-list,
+.v-forecast {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.v-roll-list span,
+.v-forecast span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  border-radius: 8px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--tint, #ffe6ad) 15%, #112f2b);
+}
+.v-roll-list strong,
+.v-forecast strong {
+  display: grid;
+  place-items: center;
+  min-width: 23px;
+  height: 23px;
+  background: #ffebba;
+  color: #38230e;
+  border-radius: 5px;
+}
+.v-room-objects {
+  border-block: 1px solid #ffffff25;
+  padding-block: 13px;
+}
+.v-bottom .v-hand {
+  min-width: 0;
+  position: relative;
+  display: block;
+}
+.v-bottom .v-cards {
+  min-width: 0;
+  display: flex;
+  gap: clamp(6px, 0.65vw, 12px);
+  overflow-x: auto;
+  padding: 6px;
+  margin: -6px 0;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #cca975 transparent;
+}
+.v-hand .v-card {
+  flex: 1 0 103px;
+  max-width: 190px;
+  scroll-snap-align: center;
+  overflow-wrap: anywhere;
+}
+.v-budget .v-count {
+  color: #ccdecc;
+}
+.v-budget .v-excess {
+  color: #ffbf81;
+  font-weight: 700;
+}
+@media (max-width: 1100px) {
+  .v-hand .v-card {
+    flex-basis: 94px;
+  }
+}
+@media (max-width: 700px) {
+  .v-hand .v-card {
+    flex-basis: 28%;
+  }
+  .v-bottom .v-cards {
+    gap: 6px;
+  }
+  .v-roll-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .v-forecast span {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .v-budget .v-count,
+  .v-budget .v-excess {
+    font-size: 11px;
+    max-width: 40px;
+    text-align: center;
+  }
+}
+.v-hand-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 48px;
+  width: 30px;
+  background: #14332e;
+  color: #ffde99;
+  border-radius: 10px;
+  border: 1px solid #dba961;
+  box-shadow: 0 1px 6px #0006;
+  z-index: 3;
+}
+.v-prev {
+  left: -5px;
+}
+.v-next {
+  right: -5px;
+}
+.v-prev svg {
+  transform: rotate(180deg);
+}
+.v-sheet {
+  scroll-padding-top: 72px;
+}
+.v-sheet .v-inside button {
+  scroll-margin: 6px;
+}
+.v-list b {
+  white-space: nowrap;
+}
+@media (min-width: 1001px) and (max-width: 1200px) {
+  .v-list b {
+    font-size: 16px;
+  }
+  .v-list button {
+    gap: 5px;
+  }
+  .v-list .v-portrait {
+    width: 29px;
+  }
+  .v-list .v-skill {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .v-list .v-skill i {
+    width: 5px;
+    height: 5px;
+  }
+  .v-list .v-skill .v-pips {
+    gap: 2px;
+  }
+  .v-list button > small {
+    font-size: 10px;
+  }
+  .v-side {
+    padding: 10px;
+  }
+  .v-bottom .v-cards {
+    gap: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .v-hand .v-card {
+    flex-basis: max(85px, 28%);
+  }
+  .v-commit .v-btn:disabled.v-bright {
+    white-space: normal;
+    line-height: 1.1;
+  }
+}
+@media (hover: hover) {
+  .v-room:hover .v-occupants {
+    animation: reveal-occupants 0.16s 0.28s backwards;
+  }
+}
+@keyframes reveal-occupants {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

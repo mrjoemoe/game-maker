@@ -289,7 +289,19 @@ export const plans = stories.map(([id, name, material, tool], i) => ({
   skill: Math.floor(i / 4),
   level: i % 4 === 1 ? 2 : 3,
   // Exhibits and publications are left for collection, personal objects stay with the maker.
-  destination: ({manuscript:4,bird:3,telescope:3,loom:9,model:9,portrait:5,rose:7,journal:7} as Record<string,number>)[id] ?? null,
+  destination:
+    (
+      {
+        manuscript: 4,
+        bird: 3,
+        telescope: 3,
+        loom: 9,
+        model: 9,
+        portrait: 5,
+        rose: 7,
+        journal: 7,
+      } as Record<string, number>
+    )[id] ?? null,
   wear: ["dress", "gown", "veil", "locket", "shoes", "mask"].includes(id),
 }));
 export const goals = stories.flatMap(([product, , , , a, b, x, y, story], i) =>
@@ -399,15 +411,9 @@ export const playerEffects: Record<string, [string, string]> = {
     "Resourcefulness",
     "Return another card to fetch a material from any pile.",
   ],
-  ribbon: [
-    "Keeper’s Ribbon",
-    "Protect a possession against loss for the rest of the game.",
-  ],
+  ribbon: ["Keeper’s Ribbon", "Protect a possession from this decade forward."],
   echo: ["Time Echo", "Repeat your last resident modifier in this room."],
-  sure: [
-    "Good Fortune",
-    "Guarantee room checks for one resident this phase.",
-  ],
+  sure: ["Good Fortune", "Guarantee room checks for one resident this phase."],
   unlock: ["Forgotten Key", "Borrow a tool from the active pile."],
   scholar: ["Scholar", "Ability • +1 to lessons for everyone."],
   engineer: ["Engineer", "Ability • +1 to crafting quality."],
@@ -430,14 +436,17 @@ export const npcEffects: Record<string, [string, string]> = {
   attachment: ["Sentimental attachment", "Protect a possession from loss."],
   invite: [
     "Formal invitation",
-    "Attract a guest here on 2+. They rest on 1 and stay after arrival.",
+    "Draw a guest here on 2+. On 1 they rest. Earlier decades can change their starting room.",
   ],
   assist: [
     "Workshop assistant",
     "Borrow a missing tool from another resident.",
   ],
   avoid: ["Disagreement", "Avoid this room when wandering."],
-  curious: ["Curiosity", "+2 to claim checks here. Favourites still take priority."],
+  curious: [
+    "Curiosity",
+    "+2 to claim checks here. Favourites still take priority.",
+  ],
   forget: ["Forgetfulness", "Lose a possession on 1 or 2."],
   case: ["Protective case", "Prevent loss of a possession."],
 };

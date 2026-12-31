@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { homes, rooms } from "../src/content";
 import { random, path } from "../src/game";
-import { goals, plans, base, kind, decks } from "../src/manor/catalog";
+import { goals, base, kind, decks } from "../src/manor/catalog";
 import { playable } from "../src/manor/guide";
 import {
   start,
@@ -13,13 +13,14 @@ import {
   perform,
   outcome,
   roomCards,
-  issue,
   targets,
   steps,
   level,
   publications,
   odds,
-  project,
+  handLimit,
+  capacity,
+  contenders,
   type Action,
   type Game,
 } from "../src/manor/rules";
@@ -45,26 +46,24 @@ function check(g: Game) {
     ...g.players.flatMap((p) => p.abilities),
   ];
   assert.equal(new Set(ids).size, ids.length, "Duplicate physical card");
-  assert.ok(g.hand.length <= 5 && g.plays >= 0 && g.doors >= 0 && g.turn <= 9);
+  assert.ok(g.plays >= 0 && g.doors >= 0 && g.turn <= 9);
   assert.equal(
     ids.filter((k) => physical.has(k)).length,
     90,
     "Every draw card must have one owner",
   );
   assert.ok(g.places.flat().every((i) => !!rooms[i]));
-  assert.ok(rooms.every((_, i) => roomCards(g, i).length <= 3));
+  assert.ok(rooms.every((_, i) => roomCards(g, i, 2).length <= 3));
   for (const w of seats) {
-    const inv = items(g, w);
-    assert.ok(
-      inv.filter((i) => i.worn).length <= 1 &&
-        inv.filter((i) => !i.worn).length <= 3,
-    );
+    const inv = items(g, w, 2);
+    assert.ok(inv.filter((i) => i.worn).length <= 1 && inv.length <= capacity);
   }
 }
 function simulate(id: number, n: number) {
   const d = playable(id, seed + n * 997);
   const role = strategies[n % strategies.length];
   const g = start(id, d.seed);
+  assert.equal(g.hand.length, 3);
   const { who: w, room, plan } = goal(g);
   const home = homes[w];
   let ops = 0,
@@ -82,7 +81,15 @@ function simulate(id: number, n: number) {
   const walk = (r: number) => at(g) === r || act({ op: "walk", room: r });
   const play = (key: string, who = w, extra?: string) => {
     const card = g.hand.find((c) => base(c) === key);
-    return !!card && act({ op: "play", who, id: card, extra });
+    return (
+      !!card &&
+      act({
+        op: "play",
+        who: kind(card) === "Object" ? undefined : who,
+        id: card,
+        extra,
+      })
+    );
   };
   for (let t = 1; t <= 9; t++) {
     const initial = ops;
@@ -105,9 +112,12 @@ function simulate(id: number, n: number) {
         const who = pick(seats, 11 + j),
           id = pick(g.hand, 21 + j);
         if (!id) break;
-        if (random(n, t, 31 + j) > 0.8)
-          act({ op: "project", id: pick(plans, 41 + j).id, who });
-        else act({ op: "play", id, who, extra: targets(g, base(id), who)[0] });
+        act({
+          op: "play",
+          id,
+          who: kind(id) === "Object" ? undefined : who,
+          extra: targets(g, base(id), who)[0],
+        });
       }
     } else if (role === "Beginner") {
       // Follows visible lesson and invitation instructions, tries a nearby
@@ -134,24 +144,14 @@ function simulate(id: number, n: number) {
       // Independent heuristics inspect the current state and cards, never future rolls.
       const skill = level(g, w, w);
       const collect = () => {
-        const book = publications(g).find((x) => x.who === w);
-        if (book)
-          act({
-            op: "take",
-            id: book.id,
-            extra: g.hand.find(
-              (k) =>
-                ![plan.material, plan.tool, "ribbon", "invite", "kit"].some(
-                  (x) => x === base(k),
-                ),
-            ),
-          });
+        const book = publications(g).find((x) => x.madeBy === w);
+        if (book) act({ op: "take", id: book.id });
       };
-      if (t % 3 === 1) {
+      if (t % 3 === 1 && skill < plan.level) {
         walk(home);
         play("lesson" + w + (skill + 1));
       }
-      if (t % 3 === 2 && t < 8) {
+      if (t % 3 === 2 && t < 8 && skill < plan.level) {
         walk(home);
         play("kit");
       }
@@ -159,82 +159,84 @@ function simulate(id: number, n: number) {
         walk(home);
         collect();
       }
-      if (role === "Manipulator" && t === 1) {
-        const k = g.hand.find(
-          (c) => kind(c) === "Resident" && base(c) !== "invite",
+      if (t === 4 || t === 5) {
+        if (g.hand.some((x) => base(x) === "invite") && walk(room))
+          play("invite");
+      }
+      if (role === "Manipulator" && t < 7) {
+        const influence = g.hand.find(
+          (x) =>
+            kind(x) === "Resident" && !["invite", "ribbon"].includes(base(x)),
         );
-        if (k && sites().length) {
+        if (influence && sites().length) {
           walk(sites()[0]);
-          play(base(k));
+          play(base(influence), w, targets(g, base(influence), w)[0]);
         }
       }
-      if (role === "Craftsman" && t === 3)
-        act({ op: "project", id: plan.id, who: w });
       if (role === "Collector" && t < 7) {
-        const spare = g.hand.find(
-          (k) =>
-            ![plan.material, plan.tool, "kit", "invite", "ribbon"].some(
-              (x) => x === base(k),
-            ) &&
-            kind(k) === "Object" &&
-            !k.startsWith("lesson"),
+        const extra = g.hand.find(
+          (x) =>
+            kind(x) === "Object" &&
+            ![plan.material, plan.tool, "kit"].includes(base(x)) &&
+            !x.includes(":book:"),
         );
-        if (spare && sites().length) {
+        if (extra && sites().length) {
           walk(sites()[0]);
-          play(base(spare), (w + 1) % 6);
+          play(base(extra));
         }
       }
-      if (t >= 7) {
-        const site = (avoid: number) =>
-          sites()
-            .filter((r) => r !== avoid)
-            .sort(
-              (a, b) =>
-                odds(g, w, a) - odds(g, w, b) || steps(g, a) - steps(g, b),
-            )[0];
-        if (t === 7) {
-          const near =
-            sites()
-              .filter(
-                (r) => r !== room && steps(g, r) + path(r, room).length <= 3,
-              )
-              .sort((a, b) => odds(g, w, a) - odds(g, w, b))[0] ?? site(room);
-          if (near !== undefined) {
-            walk(near);
-            play(plan.material);
-          }
-          if (walk(room)) play("invite");
-        }
-        if (t === 8) {
-          if (g.hand.some((x) => base(x) === "invite") && walk(room))
-            play("invite");
-          const other =
-            sites()
-              .filter(
-                (r) =>
-                  r !== home && steps(g, r) + path(r, home).length <= g.doors,
-              )
-              .sort((a, b) => odds(g, w, a) - odds(g, w, b))[0] ?? site(home);
-          if (other !== undefined) {
-            walk(other);
-            play(plan.tool);
-          }
-          if (!project(g, w)) {
-            walk(home);
-            act({ op: "project", id: plan.id, who: w });
-          }
-        }
-        if (t === 9) {
-          const item = items(g, w).find((x) => base(x.id) === plan.id);
-          if (item) play("ribbon", w, item.id);
-          else if (!project(g, w)) act({ op: "project", id: plan.id, who: w });
-          else if (role === "Teacher") play("sure");
-        }
+      const place = (key: string) => {
+        const id = g.hand.find((x) => base(x) === key);
+        if (!id) return;
+        const chance = (r: number) =>
+          [1, 2, 3, 4, 5, 6].filter(
+            (i) => contenders(g, r, id, i).winner?.w === w,
+          ).length;
+        const best = sites().sort(
+          (a, b) =>
+            chance(b) - chance(a) ||
+            odds(g, w, a) - odds(g, w, b) ||
+            steps(g, a) - steps(g, b),
+        )[0];
+        if (best !== undefined && walk(best)) play(key);
+      };
+      if (role === "Craftsman" && t === 6) place(plan.tool);
+      if (t === 7) place(plan.material);
+      if (t === 8) place(plan.tool);
+      if (t === 9) {
+        const item = items(g, w).find((x) => base(x.id) === plan.id);
+        if (item) play("ribbon", w, item.id);
+        if (g.hand.some((x) => base(x) === "invite") && walk(room))
+          play("invite");
       }
     }
+    while (g.hand.length > handLimit) {
+      const spare = g.hand.find(
+        (x) =>
+          ![plan.material, plan.tool, "kit", "invite", "ribbon"].includes(
+            base(x),
+          ) && !x.includes(":book:"),
+      );
+      assert.ok(act({ op: "discard", id: spare ?? g.hand[0] }));
+    }
     if (ops > initial) decisionTurns++;
-    act({ op: "end" });
-    assert.equal(g.table.length, 0);
+    assert.ok(act({ op: "end" }));
+    const report = g.history.at(-1)!;
+    assert.ok(report.scene.hand.length <= handLimit);
+    assert.equal(report.turn, t);
+    assert.equal(new Set(report.order).size, 12);
+    assert.equal(new Set(report.initiative).size, 6);
+    assert.equal(report.order[0], report.scene.room);
+    assert.deepEqual(
+      report.frames.filter((f) => f.phase === "Room dice").map((f) => f.room),
+      report.order,
+    );
+    assert.ok(
+      report.rolls.length === 12 && report.rolls.every((n) => n >= 1 && n <= 6),
+    );
+    assert.ok(g.table.every((x) => x.madeBy !== undefined));
+    if (!g.done) assert.equal(g.hand.length, report.scene.hand.length + 2);
+
     if (outcome(g).item && outcome(g).here) early = Math.min(early, t);
   }
   const result = outcome(g);

@@ -1,4 +1,4 @@
-import { rooms, names, homes, affinity } from "../content";
+import { rooms, names, homes, affinity, eras } from "../content";
 import { path, random, die } from "../game";
 import {
   base,
@@ -15,10 +15,16 @@ import {
 export type Item = {
   id: string;
   quality: number;
-  protected: boolean;
+  protectedFrom?: number;
   requires: string[];
 };
-type Acquisition = {id:string;room:number;era:number;requires:string[];madeBy?:number};
+type Acquisition = {
+  id: string;
+  room: number;
+  era: number;
+  requires: string[];
+  madeBy?: number;
+};
 type Effect = {
   id: string;
   who: number;
@@ -68,27 +74,18 @@ export type Report = {
   turn: number;
   frames: Frame[];
   rolls: number[];
-  initiative:number[];
-  order:number[];
+  initiative: number[];
+  order: number[];
   changes: string[];
   drawn: number;
   played: number;
 };
 export type Action = {
-  op:
-    | "walk"
-    | "play"
-    | "take"
-    | "discard"
-    | "redraw"
-    | "rewrite"
-
-    | "end";
+  op: "walk" | "play" | "take" | "discard" | "redraw" | "rewrite" | "end";
   room?: number;
   who?: number;
   id?: string;
   extra?: string;
-
 };
 export type Game = ReturnType<typeof start>;
 export const era = (g: Game) => (g.turn - 1) % 3;
@@ -103,6 +100,8 @@ export const level = (g: Game, w: number, s: number, e = era(g)) =>
       .filter((l) => l.who === w && l.skill === s && l.era <= e)
       .map((l) => l.level),
   );
+export const isProtected = (item: Item, e: number) =>
+  item.protectedFrom !== undefined && item.protectedFrom <= e;
 export const effect = (
   g: Game,
   id: string,
@@ -123,10 +122,12 @@ export const ability = (g: Game, k: string) =>
   g.players[g.active].abilities.some((x) => base(x) === k);
 export const isTool = (k: string) => plans.some((p) => p.tool === k);
 export const isMaterial = (k: string) => plans.some((p) => p.material === k);
-export const capacity=5
-export const handLimit=7
-export const hasSpace = (g: Game,w:number)=>g.items.filter(x=>x.who===w).length<capacity
-export const roomCards=(g:Game,r:number,e=era(g))=>g.table.filter(x=>x.room===r&&x.era<=e)
+export const capacity = 5;
+export const handLimit = 7;
+export const hasSpace = (g: Game, w: number) =>
+  g.items.filter((x) => x.who === w).length < capacity;
+export const roomCards = (g: Game, r: number, e = era(g)) =>
+  g.table.filter((x) => x.room === r && x.era <= e);
 export const at = (g: Game) => g.players[g.active].room;
 export const occupied = (g: Game) =>
   g.used.includes(at(g)) && g.quick !== at(g);
@@ -213,9 +214,9 @@ export function start(goalId = 0, seed = 416, guest = -1) {
     played: 0,
   };
 }
-function draw(g: Game,count=2) {
+function draw(g: Game, count = 2) {
   const p = g.piles[era(g)];
-  while(count-->0&&p.length) {
+  while (count-- > 0 && p.length) {
     g.hand.push(p.shift()!);
     g.drawn++;
   }
@@ -235,29 +236,37 @@ export function odds(
   const has = (k: string) => !!effect(g, k, w, r, e);
   if (homes[w] === r || effect(g, "sure", w, undefined, e)) return 1;
   const offset =
-    Number(!!effect(g,"chance",w,undefined,e)) + Number(has("note")) +
+    Number(!!effect(g, "chance", w, undefined, e)) +
+    Number(has("note")) +
     2 * Number(has("family")) -
     Number(has("music")) +
-    2*Number(has("curious"))-2*Number(has("drawer"))+Number(ability(g,"collector"))+
-    (type==="study"?Number(has("lamp"))+Number(ability(g,"scholar")):0);
+    2 * Number(has("curious")) -
+    2 * Number(has("drawer")) +
+    Number(ability(g, "collector")) +
+    (type === "study"
+      ? Number(has("lamp")) + Number(ability(g, "scholar"))
+      : 0);
   return Math.max(1, Math.min(6, affinity[r][w] - offset));
 }
 export const percent = (n: number) => Math.round((100 * (7 - n)) / 6) + "%";
 export function consequence(g: Game, id: string) {
   const l = g.lessons.find((l) => l.id === id);
-  if (!l) return { lessons: [], items: [],table:[] };
+  if (!l) return { lessons: [], items: [], table: [] };
   const lessons = g.lessons.filter(
     (x) => x.who === l.who && x.skill === l.skill && x.level >= l.level,
   );
   return {
     lessons,
-    table:g.table.filter(x=>x.requires.some(d=>lessons.some(l=>l.id===d))),
+    table: g.table.filter((x) =>
+      x.requires.some((d) => lessons.some((l) => l.id === d)),
+    ),
     items: g.items.filter((i) =>
       i.requires.some((d) => lessons.some((x) => x.id === d)),
     ),
   };
 }
-export const publications=(g:Game)=>roomCards(g,at(g)).filter(x=>x.id.includes(':book:'))
+export const publications = (g: Game) =>
+  roomCards(g, at(g)).filter((x) => x.id.includes(":book:"));
 export function targets(g: Game, k: string, w: number) {
   if (k === "resource")
     return g.piles.flat().filter((x) => isMaterial(base(x)));
@@ -274,9 +283,14 @@ export function issue(g: Game, a: Action): string {
     k = base(id),
     extra = a.extra ?? "";
   if (g.done) return "This story has ended.";
-  if (a.op==="end")return g.hand.length>handLimit?'Play or discard '+(g.hand.length-handLimit)+' more before ending.':''
-  if (a.op==="discard")return g.hand.includes(id)?'':'Missing card.'
-  if(a.who!==undefined&&!names[a.who])return 'Unknown resident.'
+  if (a.op === "end")
+    return g.hand.length > handLimit
+      ? "Play or discard " +
+          (g.hand.length - handLimit) +
+          " more before ending."
+      : "";
+  if (a.op === "discard") return g.hand.includes(id) ? "" : "Missing card.";
+  if (a.who !== undefined && !names[a.who]) return "Unknown resident.";
 
   if (a.op === "walk")
     return a.room === undefined ||
@@ -291,9 +305,12 @@ export function issue(g: Game, a: Action): string {
       : "";
   if (a.op === "take") {
     if (g.picked.includes(r)) return "Already collected here this turn.";
-    return roomCards(g,r).some(x=>x.id===id)?'':'Visit the correct room to collect.'
+    return roomCards(g, r).some((x) => x.id === id)
+      ? ""
+      : "Visit the correct room to collect.";
   }
-  if(!['play','rewrite'].includes(a.op))return 'Residents choose their own work.'
+  if (!["play", "rewrite"].includes(a.op))
+    return "Residents choose their own work.";
   if (!g.plays) return "No placements left.";
   if (occupied(g)) return "Already played here. Walk to another room.";
   if (a.op === "rewrite")
@@ -302,9 +319,10 @@ export function issue(g: Game, a: Action): string {
     )
       ? ""
       : "Visit the original room in its decade.";
-  if(kind(id)==='Object'&&a.who!==undefined)return 'Place the object in a room. All residents compete for it.'
+  if (kind(id) === "Object" && a.who !== undefined)
+    return "Place the object in a room. All residents compete for it.";
   if (!g.hand.includes(id)) return "Missing card.";
-  if (kind(k) === "Object" && roomCards(g,r,2).length>=3)
+  if (kind(k) === "Object" && roomCards(g, r, 2).length >= 3)
     return "The three object slots are full.";
   if (k === "echo" && !g.last) return "Play a resident modifier first.";
   if (
@@ -367,14 +385,18 @@ export function perform(g: Game, a: Action): boolean {
     case "redraw":
       remove(id);
       recycle(g, id);
-      draw(g,1);
+      draw(g, 1);
       g.swapped = true;
       return true;
     case "take":
-      g.table=g.table.filter(x=>x.id!==id)
-      take(id);g.picked.push(r);return true
+      g.table = g.table.filter((x) => x.id !== id);
+      take(id);
+      g.picked.push(r);
+      return true;
     case "discard":
-      remove(id);recycle(g,id);return true
+      remove(id);
+      recycle(g, id);
+      return true;
   }
   g.plays--;
   g.used.push(r);
@@ -383,13 +405,13 @@ export function perform(g: Game, a: Action): boolean {
     const c = consequence(g, id);
     g.lessons = g.lessons.filter((l) => !c.lessons.includes(l));
     g.items = g.items.filter((x) => !c.items.includes(x));
-    g.table=g.table.filter(x=>!c.table.includes(x))
-    for(const x of [...c.items,...c.table])recycle(g,x.id)
+    g.table = g.table.filter((x) => !c.table.includes(x));
+    for (const x of [...c.items, ...c.table]) recycle(g, x.id);
     return true;
   }
   remove(id);
   if (kind(id) === "Object") {
-    g.table.push({ id, room:r, era:e,requires:[] });
+    g.table.push({ id, room: r, era: e, requires: [] });
     return true;
   }
   const owner = g.players[g.active];
@@ -419,7 +441,7 @@ export function perform(g: Game, a: Action): boolean {
   } else if (["ribbon", "attachment", "case", "anchor"].includes(k)) {
     const item = g.items.find((x) => x.id === extra)!;
     if (k === "anchor") item.requires = [];
-    else item.protected = true;
+    else item.protectedFrom = Math.min(item.protectedFrom ?? e, e);
   } else {
     const key = k === "echo" ? g.last : k;
     if (key === "invite")
@@ -431,7 +453,7 @@ export function perform(g: Game, a: Action): boolean {
         return true;
       });
     if (k in npcEffects) g.last = k;
-    const short = ["sure", "chance", "spark","fright"].includes(key);
+    const short = ["sure", "chance", "spark", "fright"].includes(key);
     g.effects.push({
       id: k === "echo" ? key + ":echo:" + g.turn + ":" + g.played : id,
       who: w,
@@ -445,37 +467,62 @@ export function perform(g: Game, a: Action): boolean {
   recycle(g, id);
   return true;
 }
-export function initiative(g:Game){
- const seats=shuffle(names.map((_,i)=>i),g.seed,202)
- const first=(g.turn-1)%seats.length
- return seats.slice(first).concat(seats.slice(0,first))
+export function initiative(g: Game) {
+  const seats = shuffle(
+    names.map((_, i) => i),
+    g.seed,
+    202,
+  );
+  const first = (g.turn - 1) % seats.length;
+  return seats.slice(first).concat(seats.slice(0, first));
 }
 // Door distance breaks the manor into rings. Rotate the first room in a ring each turn.
-export function roomOrder(g:Game){
- const origin=at(g),first=(g.turn-1)%rooms.length
- const ring=(r:number)=>(r+rooms.length-first)%rooms.length
- return rooms.map((_,r)=>r).sort((a,b)=>path(origin,a).length-path(origin,b).length||ring(a)-ring(b))
+export function roomOrder(g: Game) {
+  const origin = at(g),
+    first = (g.turn - 1) % rooms.length;
+  const ring = (r: number) => (r + rooms.length - first) % rooms.length;
+  return rooms
+    .map((_, r) => r)
+    .sort(
+      (a, b) =>
+        path(origin, a).length - path(origin, b).length || ring(a) - ring(b),
+    );
 }
-export function contenders(g:Game,r:number,id:string,roll:number){
- const study=base(id).startsWith('lesson')
- const eligible=initiative(g).map(w=>{
-   const need=odds(g,w,r,study?'study':'claim')
-   const full=!hasSpace(g,w)
-   return {w,need,full,passed:!full&&roll>=need}
- })
- const winner=eligible.find(c=>c.passed&&homes[c.w]===r)??eligible.find(c=>c.passed)
- return {eligible,winner}
+export function contenders(g: Game, r: number, id: string, roll: number) {
+  const study = base(id).startsWith("lesson");
+  const eligible = initiative(g).map((w) => {
+    const need = odds(g, w, r, study ? "study" : "claim");
+    const full = !hasSpace(g, w);
+    return { w, need, full, passed: !full && roll >= need };
+  });
+  const winner =
+    eligible.find((c) => c.passed && homes[c.w] === r) ??
+    eligible.find((c) => c.passed);
+  return { eligible, winner };
 }
-function interest(g:Game,w:number,e=era(g)){
- return g.table.find(x=>x.era<=e&&plans.some(p=>p.skill===w&&(base(x.id)===p.material||base(x.id)===p.tool||base(x.id).startsWith('lesson'+w))))
+function interest(g: Game, w: number, e = era(g)) {
+  return g.table.find(
+    (x) =>
+      x.era <= e &&
+      plans.some(
+        (p) =>
+          p.skill === w &&
+          (base(x.id) === p.material ||
+            base(x.id) === p.tool ||
+            base(x.id).startsWith("lesson" + w)),
+      ),
+  );
 }
-export function intention(g:Game,w:number,e=era(g)){
- const to=invite(g,w,e)
- if(to!==undefined)return (g.places[e][w]===to?'Stay in ':'Drawn to ')+rooms[to]
- const ready=readyRecipes(g,w,e)[0]
- if(ready!==undefined)return 'Ready to make '+plans[ready].name
- const want=interest(g,w,e)
- return want?'Interested in '+label(want.id):'Explore near '+rooms[homes[w]]
+export function intention(g: Game, w: number, e = era(g)) {
+  const to = invite(g, w, e);
+  if (to !== undefined)
+    return (g.places[e][w] === to ? "Stay in " : "Drawn to ") + rooms[to];
+  const ready = readyRecipes(g, w, e)[0];
+  if (ready !== undefined) return "Ready to make " + plans[ready].name;
+  const want = interest(g, w, e);
+  return want
+    ? "Interested in " + label(want.id)
+    : "Explore near " + rooms[homes[w]];
 }
 export function outcome(g: Game) {
   const { plan, room, who } = goal(g);
@@ -513,18 +560,41 @@ export function needs(g: Game, pi: number, w: number, e = era(g)) {
 }
 export const quality = (n: number) =>
   n === 1 ? "Failed" : n <= 3 ? "Imperfect" : n === 6 ? "Perfect" : "Standard";
-export function readyRecipes(g:Game,w:number,e=era(g)){
- return plans.flatMap((p,i)=>{
-  const {tool,material,learned}=needs(g,i,w,e)
-  return learned&&tool&&material?[i]:[]
- })
+export function readyRecipes(g: Game, w: number, e = era(g)) {
+  return plans.flatMap((_, i) => {
+    const { tool, material, learned } = needs(g, i, w, e);
+    return learned && tool && material ? [i] : [];
+  });
 }
-export function subject(g:Game,w:number,e=era(g)){
- return skills.map((_,i)=>i).filter(s=>[1,2].includes(level(g,w,s,e))).sort((a,b)=>level(g,w,b,e)-level(g,w,a,e)||Number(b===w)-Number(a===w)||a-b)[0]
+export function subject(g: Game, w: number, e = era(g)) {
+  return skills
+    .map((_, i) => i)
+    .filter((s) => [1, 2].includes(level(g, w, s, e)))
+    .sort(
+      (a, b) =>
+        level(g, w, b, e) - level(g, w, a, e) ||
+        Number(b === w) - Number(a === w) ||
+        a - b,
+    )[0];
+}
+function lossText(id: string, turn: number) {
+  const pile = source(id);
+  if (pile < 0)
+    return "This creation is gone. Its maker needs supplies to make another.";
+  const next = turn + 1 + ((pile - (turn % 3) + 3) % 3);
+  return (
+    "Returned to the " +
+    eras[pile] +
+    " deck. " +
+    (next <= 9
+      ? "Next draw from this deck on turn " + next + "."
+      : "No regular draws from this deck remain.")
+  );
 }
 export function resolve(g: Game) {
-  if (g.done||g.hand.length>handLimit) return;
-  const order=roomOrder(g),queue=initiative(g)
+  if (g.done || g.hand.length > handLimit) return;
+  const order = roomOrder(g),
+    queue = initiative(g);
 
   const e = era(g),
     t = g.turn,
@@ -550,7 +620,6 @@ export function resolve(g: Game) {
     roll?: number,
     object?: string,
   ) => {
-
     const changed =
       !frames.length ||
       ["Study", "Publication", "Claim", "Craft", "Loss", "Cleanup"].includes(
@@ -562,7 +631,7 @@ export function resolve(g: Game) {
           lessons: g.lessons.slice(),
 
           effects: g.effects.slice(),
-          table:g.table.slice(),
+          table: g.table.slice(),
         }
       : undefined;
     frames.push({
@@ -592,26 +661,34 @@ export function resolve(g: Game) {
       id,
       requires,
       quality: q,
-      protected: false,
+
       worn,
     });
     g.contributors.push(w);
   };
   queue.forEach((w) => {
- const name=names[w]
+    const name = names[w];
     const n = die(g.seed, t, 21 + w),
       here = places[w],
       dest = invite(g, w);
     const nearby = neighbors(here).filter((r) => !effect(g, "avoid", w, r));
-    const target=interest(g,w)?.room
-    const aim=n===1?here:dest??(n===2?nearby[die(g.seed,t,31+w)%nearby.length]??here:n===5?homes[w]:target??homes[w])
-    const steps=dest===undefined?1:ability(g,'diplomat')?3:2
+    const target = interest(g, w)?.room;
+    const aim =
+      n === 1
+        ? here
+        : (dest ??
+          (n === 2
+            ? (nearby[die(g.seed, t, 31 + w) % nearby.length] ?? here)
+            : n === 5
+              ? homes[w]
+              : (target ?? homes[w])));
+    const steps = dest === undefined ? 1 : ability(g, "diplomat") ? 3 : 2;
     const to = path(here, aim).slice(0, steps).at(-1) ?? here;
     for (let j = e; j < 3; j++) g.places[j][w] = to;
     report(
       "Movement",
       name + (here === to ? " stayed in " : " entered ") + rooms[to],
-      dest !== undefined && n!==1
+      dest !== undefined && n !== 1
         ? "Following an invitation to the " + rooms[dest] + "."
         : n === 1
           ? "Resting this phase."
@@ -623,44 +700,115 @@ export function resolve(g: Game) {
       n,
     );
   });
-  const returned:string[]=[]
-  for(const r of order){
-    const cards=roomCards(g,r)
-    report('Room dice',rooms[r],cards.length?cards.map(c=>label(c.id)).join(' · '):'No loose objects.',undefined,r,rolls[r])
-    for(const c of cards){
-      const {eligible,winner}=contenders(g,r,c.id,rolls[r])
-      const reasons=eligible.map(({w,need,passed,full})=>names[w]+' '+(full?'full':(need===1?'★':need+'+')+(passed?' ✓':' ×'))).join(' · ')
-      if(!winner){
-        report('Missed claim','Nobody claimed '+label(c.id),reasons,undefined,r,rolls[r],c.id)
-        continue
+  const returned: string[] = [];
+  for (const r of order) {
+    const cards = roomCards(g, r);
+    report(
+      "Room dice",
+      rooms[r],
+      cards.length
+        ? cards.map((c) => label(c.id)).join(" · ")
+        : "No loose objects.",
+      undefined,
+      r,
+      rolls[r],
+    );
+    for (const c of cards) {
+      const { eligible, winner } = contenders(g, r, c.id, rolls[r]);
+      const reasons = eligible
+        .slice()
+        .sort((a, b) => Number(b === winner) - Number(a === winner))
+        .map(
+          ({ w, need, passed, full }) =>
+            names[w] +
+            " " +
+            (full
+              ? "full"
+              : (need === 1 ? "★" : need + "+") + (passed ? " ✓" : " ×")),
+        )
+        .join(" · ");
+      if (!winner) {
+        report(
+          "Missed claim",
+          "Nobody claimed " + label(c.id),
+          reasons,
+          undefined,
+          r,
+          rolls[r],
+          c.id,
+        );
+        continue;
       }
-      const w=winner.w
-      const wearable=plans.some(p=>p.wear&&p.id===base(c.id))
-      if(wearable)g.items.filter(i=>i.who===w).forEach(i=>i.worn=false)
-      gain(w,c.id,c.requires,g.quality[c.id]??4,wearable)
-      g.table=g.table.filter(x=>x!==c)
-      report('Claim',names[w]+' claimed '+label(c.id),(homes[w]===r?'Favourite room wins. ':'First eligible in turn order. ')+reasons,w,r,rolls[r],c.id)
+      const w = winner.w;
+      const wearable = plans.some((p) => p.wear && p.id === base(c.id));
+      if (wearable)
+        g.items.filter((i) => i.who === w).forEach((i) => (i.worn = false));
+      gain(w, c.id, c.requires, g.quality[c.id] ?? 4, wearable);
+      g.table = g.table.filter((x) => x !== c);
+      report(
+        "Claim",
+        names[w] + " claimed " + label(c.id),
+        (homes[w] === r
+          ? "Favourite room wins. "
+          : "First eligible in turn order. ") + reasons,
+        w,
+        r,
+        rolls[r],
+        c.id,
+      );
     }
   }
   // Study usable books after all claims. Unread books stay in the inventory.
-  for(const w of queue){
-    for(let count=0;count<(effect(g,'spark',w)?2:1);count++){
-      const book=items(g,w).find(i=>{const k=base(i.id);return k.startsWith('lesson')&&level(g,w,+k[6])+1===+k[7]})
-      if(!book)break
-      const skill=+base(book.id)[6],now=level(g,w,skill),tutor=effect(g,'tutor',w)
-      const next=Math.min(3,now+1+Number(!!tutor))
-      if(tutor){g.effects=g.effects.filter(x=>x!==tutor);recycle(g,tutor.id)}
-      const r=frames.find(f=>f.object===book.id&&f.phase==='Claim')?.room??homes[w]
-      for(let n=now+1;n<=next;n++)g.lessons.push({id:[w,t,skill,n].join('-'),era:e,room:r,who:w,skill,level:n,turn:t})
-      g.items=g.items.filter(x=>x!==book);recycle(g,book.id)
-      g.contributors.push(w)
-      report('Study',names[w]+' learned '+skills[skill]+' '+['','I','II','III'][next],'Read '+label(book.id)+'. Knowledge flows forward.',w,r,undefined,book.id)
+  for (const w of queue) {
+    for (let count = 0; count < (effect(g, "spark", w) ? 2 : 1); count++) {
+      const book = items(g, w).find((i) => {
+        const k = base(i.id);
+        return k.startsWith("lesson") && level(g, w, +k[6]) + 1 === +k[7];
+      });
+      if (!book) break;
+      const skill = +base(book.id)[6],
+        now = level(g, w, skill),
+        tutor = effect(g, "tutor", w);
+      const next = Math.min(3, now + 1 + Number(!!tutor));
+      if (tutor) {
+        g.effects = g.effects.filter((x) => x !== tutor);
+        recycle(g, tutor.id);
+      }
+      const r =
+        frames.find((f) => f.object === book.id && f.phase === "Claim")?.room ??
+        homes[w];
+      for (let n = now + 1; n <= next; n++)
+        g.lessons.push({
+          id: [w, t, skill, n].join("-"),
+          era: e,
+          room: r,
+          who: w,
+          skill,
+          level: n,
+          turn: t,
+        });
+      g.items = g.items.filter((x) => x !== book);
+      recycle(g, book.id);
+      g.contributors.push(w);
+      report(
+        "Study",
+        names[w] +
+          " learned " +
+          skills[skill] +
+          " " +
+          ["", "I", "II", "III"][next],
+        "Read " + label(book.id) + ". Knowledge flows forward.",
+        w,
+        r,
+        undefined,
+        book.id,
+      );
     }
   }
   queue.forEach((w) => {
- const name=names[w]
+    const name = names[w];
     const held = items(g, w),
-      risk = held.filter((i) => !i.protected);
+      risk = held.filter((i) => !isProtected(i, e));
     if (!held.length) return;
     const roll = die(g.seed, t, 60 + w);
     if (roll <= (effect(g, "forget", w) ? 2 : 1) && risk.length) {
@@ -669,9 +817,7 @@ export function resolve(g: Game) {
       report(
         "Loss",
         name + " lost " + label(item.id),
-        "Dropped in the " +
-          rooms[places[w]] +
-          ". Protect important items with a ribbon.",
+        lossText(item.id, t),
         w,
         places[w],
         roll,
@@ -689,52 +835,162 @@ export function resolve(g: Game) {
         roll,
       );
   });
-  const loose=g.table.filter(c=>c.era<=e)
-  for(const c of loose){returned.push(label(c.id));recycle(g,c.id)}
-  g.table=g.table.filter(c=>c.era>e)
-  if(returned.length)report('Cleanup','Returned to supply',returned.join(', ')+'. Unclaimed objects leave the house.')
+  const loose = g.table.filter((c) => c.era <= e);
+  for (const c of loose) {
+    returned.push(label(c.id));
+    recycle(g, c.id);
+  }
+  g.table = g.table.filter((c) => c.era > e);
+  if (returned.length)
+    report(
+      "Cleanup",
+      "Returned to supply",
+      returned.join(", ") + ". Unclaimed objects leave the house.",
+    );
   // Work happens last. The traveller gets first access to anything left on a tile.
-  for(const w of queue){
-    const held=items(g,w)
-    const kit=held.find(x=>['kit','notebook'].includes(base(x.id)))
-    const s=subject(g,w)
-    if(kit&&s!==undefined){
-      const r=homes[w]
-      if(roomCards(g,r,2).length>=3){report('Publication','No space in '+rooms[r],names[w]+' kept the writing supplies.',w,r);continue}
-      const id='lesson'+s+(level(g,w,s)+1)+':book:'+w+':'+t
-      const requires=g.lessons.filter(l=>l.era<=e&&l.who===w&&l.skill===s).map(l=>l.id)
-      g.table.push({id,era:e,room:r,requires,madeBy:w})
-      g.items=g.items.filter(x=>x!==kit);recycle(g,kit.id)
-      g.contributors.push(w)
-      report('Publication',names[w]+' wrote '+label(id),'Left in the '+rooms[r]+'. Walk there to collect it before the next claims.',w,r,undefined,id)
-      continue
+  for (const w of queue) {
+    const held = items(g, w);
+    const kit = held.find((x) => ["kit", "notebook"].includes(base(x.id)));
+    const s = subject(g, w);
+    if (kit && s !== undefined) {
+      const r = homes[w];
+      if (roomCards(g, r, 2).length >= 3) {
+        report(
+          "Publication",
+          "No space in " + rooms[r],
+          names[w] + " kept the writing supplies.",
+          w,
+          r,
+        );
+        continue;
+      }
+      const id = "lesson" + s + (level(g, w, s) + 1) + ":book:" + w + ":" + t;
+      const requires = g.lessons
+        .filter((l) => l.era <= e && l.who === w && l.skill === s)
+        .map((l) => l.id);
+      g.table.push({ id, era: e, room: r, requires, madeBy: w });
+      g.items = g.items.filter((x) => x !== kit);
+      recycle(g, kit.id);
+      g.contributors.push(w);
+      report(
+        "Publication",
+        names[w] + " wrote " + label(id),
+        "Left in the " +
+          rooms[r] +
+          ". Walk there to collect it before the next claims.",
+        w,
+        r,
+        undefined,
+        id,
+      );
+      continue;
     }
-    const pi=readyRecipes(g,w)[0]
-    const repair=held.find(x=>x.quality<4&&plans.some((p,i)=>p.id===base(x.id)&&needs(g,i,w).tool&&needs(g,i,w).learned))
-    if(pi===undefined&&!repair)continue
-    const index=pi??plans.findIndex(p=>p.id===base(repair!.id)),p=plans[index]
-    const r=p.destination??homes[w]
-    if(pi!==undefined&&p.destination!==null&&roomCards(g,r,2).length>=3){report('Craft','No space in '+rooms[r],names[w]+' kept the supplies.',w,r);continue}
-    const roll=die(g.seed,t,45+w)
-    const q=Math.max(1,Math.min(6,roll+Number(ability(g,'engineer'))+Number(!!effect(g,'care',w))-(p.skill===2&&effect(g,'fright',w)?2:0)))
-    if(q===1){report('Craft',names[w]+' could not finish '+p.name,'Supplies kept. They can retry automatically.',w,r,roll);continue}
-    if(pi===undefined&&repair){
-      repair.quality=Math.max(4,q)
-      report('Craft',names[w]+' repaired '+p.name,quality(repair.quality)+' finish.',w,r,roll,repair.id);continue
+    const pi = readyRecipes(g, w)[0];
+    const repair = held.find(
+      (x) =>
+        x.quality < 4 &&
+        plans.some(
+          (p, i) =>
+            p.id === base(x.id) &&
+            needs(g, i, w).tool &&
+            needs(g, i, w).learned,
+        ),
+    );
+    if (pi === undefined && !repair) continue;
+    const index = pi ?? plans.findIndex((p) => p.id === base(repair!.id)),
+      p = plans[index];
+    const r = p.destination ?? homes[w];
+    if (
+      pi !== undefined &&
+      p.destination !== null &&
+      roomCards(g, r, 2).length >= 3
+    ) {
+      report(
+        "Craft",
+        "No space in " + rooms[r],
+        names[w] + " kept the supplies.",
+        w,
+        r,
+      );
+      continue;
     }
-    const {tool,material}=needs(g,index,w)
-    if(!tool||!material)continue
-    const id=p.id+':made:'+w+':'+t
-    const requires=[...g.lessons.filter(l=>l.era<=e&&l.who===w&&l.skill===p.skill&&l.level<=p.level).map(l=>l.id),...material.requires,...tool.requires]
-    g.items=g.items.filter(x=>x!==material);recycle(g,material.id)
-    if(p.destination!==null){
-      g.table.push({id,era:e,room:r,requires,madeBy:w});g.quality[id]=q
-    }else{
-      if(p.wear)g.items.filter(x=>x.who===w).forEach(x=>x.worn=false)
-      gain(w,id,requires,q,p.wear)
+    const roll = die(g.seed, t, 45 + w);
+    const q = Math.max(
+      1,
+      Math.min(
+        6,
+        roll +
+          Number(ability(g, "engineer")) +
+          Number(!!effect(g, "care", w)) -
+          (p.skill === 2 && effect(g, "fright", w) ? 2 : 0),
+      ),
+    );
+    if (q === 1) {
+      report(
+        "Craft",
+        names[w] + " could not finish " + p.name,
+        "Supplies kept. They can retry automatically.",
+        w,
+        r,
+        roll,
+      );
+      continue;
     }
-    g.contributors.push(w,tool.who)
-    report('Craft',names[w]+' made '+p.name,quality(q)+' · '+(p.destination!==null?'Left in the '+rooms[r]+' for collection.':p.wear?'Worn immediately.':'Kept in inventory.'),w,r,roll,id)
+    if (pi === undefined && repair) {
+      repair.quality = Math.max(4, q);
+      report(
+        "Craft",
+        names[w] + " repaired " + p.name,
+        quality(repair.quality) + " finish.",
+        w,
+        r,
+        roll,
+        repair.id,
+      );
+      continue;
+    }
+    const { tool, material } = needs(g, index, w);
+    if (!tool || !material) continue;
+    const id = p.id + ":made:" + w + ":" + t;
+    const requires = [
+      ...g.lessons
+        .filter(
+          (l) =>
+            l.era <= e &&
+            l.who === w &&
+            l.skill === p.skill &&
+            l.level <= p.level,
+        )
+        .map((l) => l.id),
+      ...material.requires,
+      ...tool.requires,
+    ];
+    g.items = g.items.filter((x) => x !== material);
+    recycle(g, material.id);
+    if (p.destination !== null) {
+      g.table.push({ id, era: e, room: r, requires, madeBy: w });
+      g.quality[id] = q;
+    } else {
+      if (p.wear)
+        g.items.filter((x) => x.who === w).forEach((x) => (x.worn = false));
+      gain(w, id, requires, q, p.wear);
+    }
+    g.contributors.push(w, tool.who);
+    report(
+      "Craft",
+      names[w] + " made " + p.name,
+      quality(q) +
+        " · " +
+        (p.destination !== null
+          ? "Left in the " + rooms[r] + " for collection."
+          : p.wear
+            ? "Worn immediately."
+            : "Kept in inventory."),
+      w,
+      r,
+      roll,
+      id,
+    );
   }
   g.effects = g.effects.filter((x) => {
     if (x.until <= t) {
@@ -746,7 +1002,9 @@ export function resolve(g: Game) {
 
   g.unused += Math.max(0, 3 - g.used.length);
   g.history.push({
-    scene, order,initiative:queue,
+    scene,
+    order,
+    initiative: queue,
     turn: t,
     frames,
     rolls,
