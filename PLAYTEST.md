@@ -1,4 +1,8 @@
-# Current edition · December 31, 2026
+# Solo assessment · December 31, 2026
+
+The [current assessment](ASSESSMENT.md) covers paired simulations, browser campaigns, independent feedback and the subsequent releases. Entries below describe earlier versions and their results. For reproducible commands see the [evaluation guide](scripts/assessment/README.md).
+
+# Earlier deck revision · December 31, 2026
 
 The short feedback pass covered six nine-turn practice wins in a phone viewport with mid-game reload, all 36 resident and skill combinations, book publication, a three-card exchange with Undo, the 16 dice, a standalone offline launch and connected handbook routes. On the private site, 390 and 1366 pixel Chromium viewports verified the path from Carpentry III down to the primer. The initial phone exchange clipped names and the manual recipe appeared below the resident list. Stack the two fields on phones and show the recipe first. No physical iPhone was used.
 

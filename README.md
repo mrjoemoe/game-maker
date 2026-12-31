@@ -34,3 +34,7 @@ The current edition lives in `src/manor`. The deterministic resolver produces ev
 ## Hosting
 
 The container binds to loopback only. This host uses the existing Tailscale Serve handler on HTTPS port 8448 forwarding to 127.0.0.1:5173. Inspect it with `tailscale serve status`. The portable HTML and private site are both built from the same source.
+
+## Measured play
+
+See the [solo assessment](ASSESSMENT.md) for before-and-after results, the confirmed win range and remaining weaknesses. The [evaluation guide](scripts/assessment/README.md) explains how to repeat the paired campaigns, verify recipes and generate the standalone interactive atlas. The [blind test protocol](scripts/assessment/PANEL.md) covers first-time feedback. In the tutorial choose **Try my own moves** and **Resume guided step** to experiment without losing your place.

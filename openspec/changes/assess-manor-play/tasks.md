@@ -15,5 +15,5 @@
 - [x] 2.9 Address repeated final discards and tap-target contrast — verify: npm run e2e -- tests/goals.spec.ts
 ## 3. Confirmation
 - [x] 3.1 Compare holdout and frozen candidates — verify: npm run balance -- --holdout
-- [ ] 3.2 Record assessment, evidence and backlog — verify: npx openspec validate assess-manor-play --strict
-- [ ] 3.3 Verify offline, current and classic browser tests — verify: npm run e2e
+- [x] 3.2 Record assessment, evidence and backlog — verify: npx openspec validate assess-manor-play --strict
+- [x] 3.3 Verify offline, current and classic browser tests — verify: npm run e2e
