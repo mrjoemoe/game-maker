@@ -98,7 +98,7 @@ import {
 import { guided, offer, actionMatches, type Deal } from "./guide";
 import { SymbolCard, Vignette, tint, roomColor } from "./Art";
 import { Library, OddsTable, Recipe } from "./Library";
-import { handoff } from "./planning";
+import { handoff, trimSuggestion } from "./planning";
 import { Exchange, Trim } from "./Exchange";
 import { Tree, entryName, suggested } from "./Handbook";
 type Save = {
@@ -259,6 +259,7 @@ const titles: Record<string, string> = {
   deck: "Draw pile",
   exchange: "Exchange cards",
   trim: "Choose cards to discard",
+  finish: "Review the final turn",
   handbook: "Resident handbook",
   order: "Claim order",
   goal: "Your goal",
@@ -330,6 +331,9 @@ export function Manor({ practice }: { practice: number }) {
   const queue = report?.initiative ?? initiative(g),
     ordered = report?.order ?? roomOrder(g);
   const excess = Math.max(0, g.hand.length - handLimit);
+  const finishing = g.turn === 9 && !following && excess > 0 && !g.done;
+  const lastDiscards = finishing ? trimSuggestion(g) : [];
+  const waitingProduct = g.table.find((c) => base(c.id) === m.product);
   const inRoom = roomCards(g, room, now);
   const [available, setAvailable] = useState(false);
   useEffect(() => {
@@ -584,23 +588,30 @@ export function Manor({ practice }: { practice: number }) {
     follow(-1);
     watch(-1);
   }
-  function act(a: Action) {
+  function act(a: Action, finishTurn = false) {
     if (!writing || !allowed(a) || issue(g, a)) return;
     const copy = {
       ...structuredClone({ ...g, history: [] }),
       history: [...g.history],
     };
     if (!perform(copy, a)) return;
+    const movesThisStep = [a];
+    if (finishTurn) {
+      const end: Action = { op: "end" };
+      if (!finishing || a.op !== "discard" || !perform(copy, end)) return;
+      movesThisStep.push(end);
+    }
+    const ends = a.op === "end" || finishTurn;
     saveGame({
       checkpoint: save?.checkpoint,
       g: copy,
       deal,
-      moves: [...moves, a],
-      undo: a.op === "end" ? [] : [...undo, { ...g, history: [] }],
+      moves: [...moves, ...movesThisStep],
+      undo: ends ? [] : [...undo, { ...g, history: [] }],
     });
     close();
     inspect(-1);
-    if (a.op === "end") {
+    if (ends) {
       pendingDeal.current = !copy.done;
       replay(g.turn - 1);
     }
@@ -778,6 +789,13 @@ export function Manor({ practice }: { practice: number }) {
         </div>
         {result.item ? (
           <small>Final Future · {quality(result.item.quality)} finish</small>
+        ) : waitingProduct ? (
+          <small>
+            {m.plan.name} · {rooms[waitingProduct.room]} ·{" "}
+            {g.done ? "Unclaimed" : "Awaiting claim"}
+          </small>
+        ) : handoff(g) ? (
+          <small>{handoff(g)}</small>
         ) : (
           <>
             <small>{eras[now]} · Recipe progress</small>
@@ -977,7 +995,8 @@ export function Manor({ practice }: { practice: number }) {
     <small>
       {places[partner] === m.room ? "✓" : "○"} {names[partner]} ·{" "}
       {rooms[places[partner]]} · {level(g, partner, hero, now) >= 2 ? "✓" : "○"}{" "}
-      {skills[hero]} {level(g, partner, hero, now)}/3 · Needs II
+      {skills[hero]} {level(g, partner, hero, now)}/3 ·{" "}
+      {level(g, partner, hero, now) >= 2 ? "Met" : "Needs II"}
     </small>
   );
   const bonusHelp = (
@@ -1392,18 +1411,28 @@ export function Manor({ practice }: { practice: number }) {
                 <button
                   className="v-btn v-bright"
                   aria-current={next?.op === "end" ? "step" : undefined}
-                  onClick={() => (g.done ? show("end") : act({ op: "end" }))}
+                  onClick={() =>
+                    g.done
+                      ? show("end")
+                      : finishing
+                        ? show("finish")
+                        : act({ op: "end" })
+                  }
                   disabled={
                     !!frame ||
                     (!g.done &&
-                      (!writing || !allowed({ op: "end" }) || !!excess))
+                      (!writing ||
+                        !allowed({ op: "end" }) ||
+                        (!!excess && !finishing)))
                   }
                 >
                   {g.done
                     ? "Results"
-                    : excess
-                      ? "Play or discard " + excess
-                      : "End turn"}
+                    : finishing
+                      ? "Review finish"
+                      : excess
+                        ? "Play or discard " + excess
+                        : "End turn"}
                   <ArrowRight size={17} />
                 </button>
               </div>
@@ -1591,6 +1620,41 @@ export function Manor({ practice }: { practice: number }) {
               initial={book}
               select={save ? openHandbook : undefined}
             />
+          )}
+          {panel === "finish" && finishing && (
+            <>
+              <strong>{goalText(m.id)}</strong>
+              <p>
+                After the last resident phase, the cards in your hand score
+                nothing. To stay within seven, discard{" "}
+                {lastDiscards.map(label).join(" · ")}.
+              </p>
+              <small>
+                {g.actions} unused actions will be banked. Ending the turn
+                cannot be undone.
+              </small>
+              <button
+                className="v-btn v-bright"
+                onClick={() =>
+                  act(
+                    {
+                      op: "discard",
+                      id: lastDiscards[0],
+                      discard: lastDiscards.slice(1),
+                    },
+                    true,
+                  )
+                }
+              >
+                Discard {excess} and end turn
+              </button>
+              <button className="v-btn" onClick={() => show("trim")}>
+                Choose other discards
+              </button>
+              <button className="v-btn" onClick={close}>
+                Keep playing
+              </button>
+            </>
           )}
           {panel === "trim" && <Trim g={g} commit={act} />}
           {panel === "exchange" && (
@@ -2572,6 +2636,18 @@ export function Manor({ practice }: { practice: number }) {
                   </small>
                 </span>
               </div>
+              {g.history[8]?.frames
+                .filter(
+                  (f) =>
+                    f.phase === "Movement" &&
+                    f.who === partner &&
+                    (result.bonuses[3] || level(g, partner, hero, 2) >= 2),
+                )
+                .map((f) => (
+                  <small key={partner}>
+                    {f.title} · Rolled {f.roll}. {f.text}
+                  </small>
+                ))}
               {result.item && (
                 <b>
                   {names[hero]} · {rooms[g.places[2][hero]]} ·{" "}

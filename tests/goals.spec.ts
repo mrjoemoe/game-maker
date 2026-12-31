@@ -355,3 +355,30 @@ test("hand suggestions are only applied after explicit confirmation", async ({
   await page.getByRole("button", { name: /Discard 2 cards/ }).click();
   await expect(page.locator(".v-card")).toHaveCount(7);
 });
+test("final excess can be reviewed, cancelled and discarded while resolving the ninth turn", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator(".v-offer").first().click();
+  for (let t = 1; t <= 8; t++) {
+    if (t >= 3) {
+      await page.locator(".v-excess").click();
+      await page.getByRole("button", { name: /Suggest/ }).click();
+      await page.locator("dialog .v-continue").click();
+    }
+    await page.locator(".v-commit .v-bright").click();
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
+    await page.getByRole("button", { name: /Continue/ }).click();
+  }
+  const review = page.getByRole("button", { name: "Review finish" });
+  await expect(review).toBeEnabled({ timeout: 1500 });
+  await review.click();
+  await page.getByRole("button", { name: "Keep playing" }).click();
+  await expect(page.locator(".v-card")).toHaveCount(10);
+  await review.click();
+  await page.getByRole("button", { name: /Discard 3 and end/ }).click();
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(page.locator("dialog")).toContainText("History unsettled");
+  await expect(page.locator(".v-card")).toHaveCount(7);
+});

@@ -2883,8 +2883,8 @@
 }
 .v-tabletop .v-budget button.v-excess {
   grid-area: 1/2;
-  color: #ffcf82;
-  text-decoration: underline;
+  color: #392a11;
+  text-decoration: none;
   min-height: 28px;
   justify-content: center;
   white-space: normal;

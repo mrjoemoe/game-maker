@@ -12,6 +12,7 @@
 - [x] 2.6 Verify and publish round three — verify: npm run e2e -- tests/goals.spec.ts
 - [x] 2.7 Follow up on walkthrough autonomy and the household bonus — verify: npm run e2e -- tests/goals.spec.ts
 - [x] 2.8 Apply final usability feedback without changing the frozen rules — verify: npm run e2e -- tests/goals.spec.ts
+- [x] 2.9 Address repeated final discards and tap-target contrast — verify: npm run e2e -- tests/goals.spec.ts
 ## 3. Confirmation
 - [x] 3.1 Compare holdout and frozen candidates — verify: npm run balance -- --holdout
 - [ ] 3.2 Record assessment, evidence and backlog — verify: npx openspec validate assess-manor-play --strict

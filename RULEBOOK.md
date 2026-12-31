@@ -150,3 +150,5 @@ Three slots are shared across the room’s history. An hourglass in a slot marks
 A protected edition stays unique even if it goes to the Courtyard. Make room in your hand and collect the edition there. If a Market day moved it into the supply deck, more purchases will reveal it. The notebook cannot duplicate it.
 
 At the end of resolution, the summary covers the whole house. During a replay the board and resident sheets reflect the rooms you have already watched. You can check the final score again without changing a roll. Only victories set a personal best for the deal. A loss shows the bonus and unused-action points you earned, plus a suggestion for your next attempt.
+
+On turn nine, **Review finish** appears in free play when you have more than seven cards. Check the suggested discards before you commit. **Keep playing** cancels without changing anything. Confirmation discards the excess, ends the turn and resolves the last resident phase.
