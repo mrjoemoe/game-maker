@@ -32,10 +32,32 @@ export function route(id:number,seed:number,guest=-1):Deal|undefined{
  play('lesson'+w+'1','Start with level I. Only your chosen reader studies this lesson.')
  end('Watch '+name+' learn. The room clears, but knowledge travels forward.')
  for(const n of [2,3]){
+  if(n===3&&plan.level===2){
+   const other=g.hand.find(x=>x.startsWith('lesson'))!
+   const friend=+other[6]
+   walk(homes[friend],'Use the spare time to help a third resident in their favourite room.')
+   play(base(other),'Complete the three-resident bonus without needing a second book.',friend)
+   if(guest>=0)walk(path(at(g),home)[0],'Make the return trip easier before the gathering.')
+   end('The lesson stays in the Present and flows to the Future.')
+   walk(home,'Return to prepare for the final cycle.')
+   if(guest>=0){
+    walk(dest,'Arrange the meeting in the final decade.')
+    play('invite','Bring the second guest to the celebration.',guest)
+    walk(home,'Start the next cycle near the materials.')
+   }
+   end('Keep both the material and the invitation for the last cycle.')
+   break
+  }
   if(w===0)walk(8,'A writer can work anywhere. Alice has an 83% chance in the Study.')
   play('kit','Publish a level '+n+' manual using '+name+'’s knowledge.')
   end('Look for the book on '+name+'’s mat after the retention roll.')
   if(!ok)return
+  if(n===2&&plan.level===2){
+   const other=g.hand.find(x=>x.startsWith('lesson'))!
+   const friend=+other[6]
+   walk(homes[friend],'This recipe only needs one book. Teach a neighbour for the bonus.')
+   play(base(other),'Clear a space for the book while involving another resident.',friend)
+  }
   collect(n)
   if(n===3&&guest>=0){
    walk(dest,'Arrange the meeting in the final decade.')

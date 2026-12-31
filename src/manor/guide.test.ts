@@ -42,3 +42,8 @@ it('deals distinct playable goals with reproducible rolls and legal inventory',(
   expect(outcome(g).win).toBe(true)
  }),{numRuns:40,seed:426})
 })
+it('uses level II projects to teach collaboration without an unnecessary second manual',()=>{
+ const d=playable(2,416)
+ expect(d.steps.filter(s=>s.action.op==='take')).toHaveLength(1)
+ expect(d.steps.some(s=>s.action.op==='play'&&s.action.who!==0)).toBe(true)
+})

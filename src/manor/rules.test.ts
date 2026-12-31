@@ -26,3 +26,44 @@ it('teaches one reader at a distance, resolves twelve rooms and clears all loose
  expect(g.table.length).toBe(0)
  expect(g.hand).toHaveLength(5)
 })
+import {guided} from './guide'
+import {base,decks} from './catalog'
+import {issue,project,odds,era,outcome} from './rules'
+it('explains a scheduled Future project when returning to the Past',()=>{
+ const g=start()
+ resolve(g);resolve(g)
+ expect(perform(g,{op:'project',who:0,id:'dress'})).toBe(true)
+ resolve(g)
+ expect(project(g,0)).toBeUndefined()
+ expect(issue(g,{op:'project',who:0,id:'dress'})).toContain('Future')
+})
+it('returns an unclaimed item, drops it on a one and passes a kept item forward only',()=>{
+ const found=new Set<string>()
+ for(let i=1;i<=60;i++){
+  const g=start(0,i),id=g.hand[1]
+  perform(g,{op:'play',id,who:0});resolve(g)
+  const report=g.history[0]
+  if(report.frames.some(f=>f.phase==='Loss')){
+   expect(g.piles[0]).toContain(id);found.add('loss')
+  }else if(g.items.some(x=>x.id===id)){
+   expect(g.piles[0]).not.toContain(id);found.add('kept')
+  }
+  expect(g.table).toHaveLength(0)
+ }
+ const g=start()
+ const id=g.hand[0]
+ perform(g,{op:'walk',room:4});perform(g,{op:'play',id})
+ resolve(g)
+ expect(g.piles[0]).toContain(id);expect(level(g,0,0)).toEqual(1)
+ expect(found.size).toBe(2)
+})
+it('provides a way to improve an imperfect crafted object without spending ingredients again',()=>{
+ const d=guided(0),g=start(d.id,d.seed)
+ for(const s of d.steps){if(s.turn===9)break;perform(g,s.action)}
+ const dress=g.items.find(x=>base(x.id)==='dress')!
+ dress.quality=2;dress.protected=true
+ expect(perform(g,{op:'project',who:0,id:'dress'})).toBe(true)
+ resolve(g)
+ expect(dress.quality).toBeGreaterThan(3)
+ expect(g.items.filter(x=>base(x.id)==='dress')).toHaveLength(1)
+})

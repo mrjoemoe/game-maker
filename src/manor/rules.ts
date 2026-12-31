@@ -1,4 +1,4 @@
-import {rooms,names,homes,affinity} from '../content'
+import {rooms,names,homes,affinity,eras} from '../content'
 import {path,random,die} from '../game'
 import {base,kind,decks,plans,skills,goals,abilities,source,label,playerEffects,npcEffects} from './catalog'
 export type Item={id:string,quality:number,protected:boolean,requires:string[]}
@@ -36,9 +36,11 @@ export function shuffle<T>(list:T[],seed:number,t:number){
 }
 export function start(goalId=0,seed=416,guest=-1){
  const goal=goals[goalId], {material,tool}=goal.plan
+ const friends=homes.map((_,i)=>i).filter(i=>i!==goal.who).sort((a,b)=>path(homes[a],homes[goal.who]).length-path(homes[b],homes[goal.who]).length)
+ const primers=goal.plan.level===2?friends.slice(0,2).map(i=>'lesson'+i+'1'):[]
  const piles=decks.map((deck,i)=>{
   const pool=shuffle(deck,seed,i+28),top:string[]=[]
-  const featured=[['lesson'+goal.who+'1',material,'invite',...(guest>=0?['note']:[])],['kit','kit',tool,'ribbon'],[tool,'ribbon','invite']][i]
+  const featured=[['lesson'+goal.who+'1',material,'invite',...primers],['kit','kit',tool,'ribbon'],[tool,'ribbon','invite']][i]
   for(const key of featured){
    const j=pool.findIndex(k=>base(k)===key)
    if(j>=0)top.push(...pool.splice(j,1))
@@ -100,13 +102,17 @@ export function issue(g:Game,a:Action):string{
  if(!g.plays)return 'No placements left.'
  if(occupied(g))return 'Already played here. Walk to another room.'
  if(a.op==='rewrite')return g.lessons.some(l=>l.id===id&&l.era===era(g)&&l.room===r)?'':'Visit the original room in its decade.'
- if(a.op==='project')return plans.some(p=>p.id===id)&&!g.projects.some(p=>p.who===w&&plans[p.plan].id===id)?'':'This project is already assigned.'
+ if(a.op==='project'){
+ const previous=g.projects.find(p=>p.who===w&&plans[p.plan].id===id)
+ if(previous)return 'Already scheduled in the '+eras[previous.era]+' at the '+rooms[previous.room]+'.'
+ return plans.some(p=>p.id===id)?'':'Unknown recipe.'
+ }
  if(!g.hand.includes(id))return 'Missing card.'
  if(kind(k)==='Object'&&roomCards(g,r).length>=3)return 'The three object slots are full.'
  if(k==='echo'&&!g.last)return 'Play a resident modifier first.'
  if(['resource','unlock','foresight','steal','ribbon','anchor','attachment','case'].includes(k)&&!targets(g,k,w).includes(extra))return 'Choose an available object first.'
  if(k==='resource'&&g.hand.length<2)return 'Requires a second card.'
- if(kind(k)==='Resident'&&!['attachment','case','invite'].includes(k)&&g.effects.filter(x=>x.room===r&&x.who===w&&x.id.split(':')[0] in npcEffects).length>=2)return 'Two modifiers already occupy this cell.'
+ if((kind(k)==='Resident'||k==='echo')&&!['attachment','case'].includes(k)&&g.effects.filter(x=>x.room===r&&x.who===w&&base(x.id) in npcEffects&&!(base(x.id)==='invite'&&(k==='invite'||k==='echo'&&g.last==='invite'))).length>=2)return 'Two modifiers already occupy this cell.'
  return ''
 }
 // Mutates only the supplied working copy. UI commits immutable snapshots for undo.
@@ -163,7 +169,7 @@ export function perform(g:Game,a:Action):boolean{
   if(key==='invite')g.effects=g.effects.filter(x=>{if(x.who===w&&base(x.id)==='invite'){recycle(g,x.id);return false}return true})
   if(k in npcEffects)g.last=k
   const short=['sure','chance','spark'].includes(key)
-  g.effects.push({id:k==='echo'?key+':echo:'+g.turn:id,who:w,room:r,era:e,until:short?g.turn:9})
+  g.effects.push({id:k==='echo'?key+':echo:'+g.turn+':'+g.played:id,who:w,room:r,era:e,until:short?g.turn:9})
   if(k==='sure')g.assisted=true
   if(k!=='echo')return true
  }
@@ -261,7 +267,10 @@ export function resolve(g:Game){
     return {i,roll,need,bid:interest(g,i,k)+(w===i?5:0)+(effect(g,'curious',i,r)?7:0)+(homes[i]===r?1:0)}
    }).filter(c=>c.bid&&c.roll>=c.need&&!claimed.has(c.i)&&hasSpace(g,c.i)).sort((a,b)=>b.bid-a.bid||a.i-b.i)
    const winner=candidates[0]
-   if(!winner){returned.push(title);recycle(g,id);continue}
+   if(!winner){
+    if(w>=0)report('Missed claim',names[w]+' missed '+title,!hasSpace(g,w)?'Inventory full.':claimed.has(w)?'Already claimed an object this phase.':rooms[r]+' needed '+odds(g,w,r)+'+.',w,r,rolls[r],id)
+    returned.push(title);recycle(g,id);continue
+   }
    const {i,roll,need}=winner
    claimed.add(i)
    const wearable=plans.some(p=>p.wear&&p.id===k)
@@ -275,8 +284,9 @@ export function resolve(g:Game){
   if(p.era>e||acted.has(w))continue
   const plan=plans[p.plan]
   const {tool,material,learned}=needs(g,p.plan,w)
+  const repair=items(g,w).find(x=>base(x.id)===plan.id&&x.quality<4)
   const spare=items(g,w).find(x=>!isMaterial(base(x.id))&&!isTool(base(x.id))&&source(x.id)!==-1)
-  if(!learned||!tool||(!material&&!spare)){
+  if(!learned||!tool||(!material&&!spare&&!repair)){
    report('Project',names[w]+' needs more for '+plan.name,[!learned&&skills[plan.skill]+' '+plan.level,!tool&&label(plan.tool),!material&&!spare&&label(plan.material)].filter(Boolean).join(' · '),w,r)
    continue
   }
@@ -284,6 +294,12 @@ export function resolve(g:Game){
   if(n<need){report('Project',plan.name+' delayed','Room check needed '+need+'+. The project stays assigned.',w,r,n);continue}
   const roll=die(g.seed,t,45+w),q=Math.min(6,roll+Number(ability(g,'engineer'))+Number(!!effect(g,'care',w)))
   if(q===1){report('Craft',names[w]+' will retry '+plan.name,'Quality roll failed. Materials kept.',w,r,roll);continue}
+  if(repair){
+   repair.quality=Math.max(4,q)
+   g.projects=g.projects.filter(x=>x!==p)
+   report('Craft',names[w]+' repaired '+plan.name,quality(repair.quality)+' finish. No new material used.',w,r,roll,repair.id)
+   continue
+  }
   const spent=(material??spare)!
   g.items=g.items.filter(x=>x!==spent);recycle(g,spent.id)
   if(plan.wear)g.items.filter(x=>x.who===w).forEach(x=>x.worn=false)
@@ -310,6 +326,7 @@ export function resolve(g:Game){
  g.history.push({turn:t,frames,rolls,changes,drawn:g.drawn,played:g.played})
  if(t===9){g.done=true;return}
  if(e===2){
+  g.last=''
   for(const id of g.players[g.active].abilities)recycle(g,id)
   g.players[g.active].abilities=[]
  }
