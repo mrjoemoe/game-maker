@@ -234,3 +234,35 @@ it("points to the finished bird in the traveller's hand before suggesting crafti
   g.hand.shift();
   expect(handoff(g)).toBeUndefined();
 });
+
+import * as fc from "fast-check";
+import { check, replay } from "../../scripts/assessment/simulate";
+it("replays generated legal sessions, including capacity and rewind checks, and rejects out-of-turn actions atomically", () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 1, max: 999999 }),
+      fc.integer({ min: 0, max: 2 }),
+      fc.constantFrom(...roles),
+      (seed, choice, role) => {
+        const deal = offer(seed)[choice];
+        const r = simulate(deal, role, "normal", true);
+        const g = replay(seed, deal.id, r.actions);
+        check(g);
+        expect(+outcome(g).win).toBe(r.win);
+        expect(outcome(g).points).toBe(r.points);
+        const before = JSON.stringify(g);
+        for (const op of [
+          "walk",
+          "play",
+          "take",
+          "end",
+          "discard",
+          "redraw",
+        ] as const)
+          expect(perform(g, { op, id: g.hand[0], room: 5 })).toBe(false);
+        expect(JSON.stringify(g)).toBe(before);
+      },
+    ),
+    { seed: 92582, numRuns: 64 },
+  );
+});
