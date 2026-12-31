@@ -8,6 +8,7 @@ import {
   innate,
   skills,
   goals,
+  encores,
   abilities,
   source,
   label,
@@ -160,6 +161,7 @@ export function start(goalId = 0, seed = 416, guest = -1) {
   const piles = shuffledPiles(seed, 0, []);
   const hand = piles[0].splice(0, 3);
   return {
+    edition: 2,
     goalId,
     seed,
     guest,
@@ -435,16 +437,18 @@ export function intention(g: Game, w: number, e = era(g)) {
 }
 export function outcome(g: Game) {
   const { plan, room, who } = goal(g);
-  const item = items(g, who, 2).find(
-    (i) => base(i.id) === plan.id && (!plan.wear || i.worn),
-  );
+  const item = items(g, who, 2)
+    .sort((a, b) => b.quality - a.quality)
+    .find((i) => base(i.id) === plan.id && (!plan.wear || i.worn));
   const here = g.places[2][who] === room,
     guest = g.guest < 0 || g.places[2][g.guest] === room;
   const win = !!item && here && guest && g.done;
+  const partner = encores[who].guest;
   const bonuses = [
     item?.quality === 6,
     new Set(g.contributors).size >= 3,
     !g.assisted,
+    win && g.places[2][partner] === room && level(g, partner, who, 2) >= 2,
   ];
   return {
     item,
@@ -457,11 +461,24 @@ export function outcome(g: Game) {
 }
 export const quality = (n: number) =>
   n <= 2 ? "Imperfect" : n === 6 ? "Perfect" : "Standard";
+// A saved game from before the workshop update can still finish its original recipe.
+export function legacyInput(g: Game, id: string) {
+  return g.edition
+    ? undefined
+    : (
+        { bird: "brass", violin: "wood", rose: "seeds" } as Record<
+          string,
+          string
+        >
+      )[id];
+}
 export function needs(g: Game, pi: number, w: number, e = era(g)) {
   const plan = plans[pi],
     held = items(g, w, e);
   const find = (k: string) => held.find((x) => base(x.id) === k);
-  const ingredients = plan.ingredients.map(find),
+  const ingredients = plan.ingredients.map(
+      (k) => find(k) ?? find(legacyInput(g, plan.id) ?? ""),
+    ),
     tools = plan.tools.map(find);
   const learned = plan.skills.every(([s, n]) => level(g, w, s, e) >= n);
   const eligible = plan.maker === null || plan.maker === w;
@@ -485,8 +502,11 @@ export function readyRecipes(
   if (!held.length) return [];
   return plans
     .flatMap((p, i) =>
-      held.some((x) => base(x.id) === p.ingredients[0]) &&
-      needs(g, i, w, e).ready
+      held.some(
+        (x) =>
+          base(x.id) === p.ingredients[0] ||
+          base(x.id) === legacyInput(g, p.id),
+      ) && needs(g, i, w, e).ready
         ? [i]
         : [],
     )
@@ -544,9 +564,15 @@ export function resolve(g: Game) {
   ) => {
     const changed =
       !frames.length ||
-      ["Study", "Publication", "Claim", "Craft", "Loss", "Cleanup"].includes(
-        phase,
-      );
+      [
+        "Inspiration",
+        "Study",
+        "Publication",
+        "Claim",
+        "Craft",
+        "Loss",
+        "Cleanup",
+      ].includes(phase);
     const mats = changed
       ? {
           items: g.items.map((i) => ({ ...i })),
@@ -622,6 +648,7 @@ export function resolve(g: Game) {
       n,
     );
   });
+  const firstCollection = new Set<string>();
   const returned: string[] = [];
   for (const r of order) {
     const cards = roomCards(g, r);
@@ -665,6 +692,7 @@ export function resolve(g: Game) {
       const wearable = plans.some((p) => p.wear && p.id === base(c.id));
       if (wearable)
         g.items.filter((i) => i.who === w).forEach((i) => (i.worn = false));
+      if (c.madeBy === w) firstCollection.add(c.id);
       gain(w, c.id, c.requires, g.quality[c.id] ?? 4, wearable);
       g.table = g.table.filter((x) => x !== c);
       report(
@@ -672,7 +700,11 @@ export function resolve(g: Game) {
         names[w] + " claimed " + label(c.id),
         (homes[w] === r
           ? "Favourite room wins. "
-          : "First eligible in turn order. ") + reasons,
+          : "First eligible in turn order. ") +
+          (c.madeBy === w
+            ? "Maker’s first collection is safe this phase. "
+            : "") +
+          reasons,
         w,
         r,
         rolls[r],
@@ -688,6 +720,48 @@ export function resolve(g: Game) {
   g.table = [];
   if (returned.length)
     report("Cleanup", "Unclaimed cards returned", returned.join(", "));
+  // In the middle cycle a resident may find the unclaimed kit in this decade's supply.
+  // Household priority breaks equal rolls. No extra cards, special skills or duplicate kit.
+  let writer: number | undefined;
+  if (g.edition && (t === 4 || t === 5)) {
+    const kit = g.piles[e].findIndex((id) => base(id) === "kit");
+    if (kit >= 0) {
+      writer = queue
+        .filter(
+          (w) =>
+            rolls[homes[w]] >= 4 &&
+            hasSpace(g, w) &&
+            level(g, w, w) < 3 &&
+            !items(g, w).some(
+              (i) => base(i.id) === "kit" || i.id.startsWith("lesson"),
+            ),
+        )
+        .sort((a, b) => rolls[homes[b]] - rolls[homes[a]])[0];
+      if (writer !== undefined) {
+        const w = writer,
+          id = g.piles[e].splice(kit, 1)[0];
+        g.items.push({
+          id,
+          who: w,
+          era: e,
+          requires: [],
+          quality: 4,
+          worn: false,
+        });
+        report(
+          "Inspiration",
+          names[w] + " found a spare writing kit",
+          "Highest eligible favourite-room roll (4+). The kit came from the " +
+            eras[e] +
+            " deck.",
+          w,
+          homes[w],
+          rolls[homes[w]],
+          id,
+        );
+      }
+    }
+  }
   const fresh = new Set<string>();
   for (const w of queue) {
     let subject = w;
@@ -765,8 +839,8 @@ export function resolve(g: Game) {
         if (p.wear) items(g, w).forEach((x) => (x.worn = false));
         gain(w, id, requires, q, p.wear);
       }
-      g.contributors.push(w);
       const writing = p.id.startsWith("lesson");
+      if (!writing || w !== writer) g.contributors.push(w);
       report(
         writing ? "Publication" : "Craft",
         names[w] + (writing ? " wrote " : " made ") + p.name,
@@ -788,7 +862,10 @@ export function resolve(g: Game) {
   queue.forEach((w) => {
     const name = names[w];
     const held = items(g, w),
-      risk = held.filter((i) => !fresh.has(i.id) && !isProtected(i, e));
+      risk = held.filter(
+        (i) =>
+          !fresh.has(i.id) && !firstCollection.has(i.id) && !isProtected(i, e),
+      );
     if (!held.length) return;
     const roll = die(g.seed, t, 60 + w);
     if (roll === 1 && risk.length) {

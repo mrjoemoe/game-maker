@@ -126,3 +126,11 @@ At the end of resolution, the summary covers the whole house. During a replay th
 ### Hand review
 
 When you have more than seven cards, **Trim** opens a checklist. Select multiple cards and discard them for free. One Undo restores that whole selection. Crafted cards leave play when discarded. In normal play, use Exchange directly from the action bar to choose replacements from this decade. The recap shows the goal resident’s movement and remaining distance even when you skip playback.
+
+## Workshop stories
+
+For a new deal, the Clockwork bird needs a Tuned chime, the Enchanted violin uses Gold filigree and the Rare white rose uses Pressed flowers. Make these parts with a qualified resident. Collect the part in their favourite room and carry it across the rewind. Games already in progress can also use the original material. If a maker claims their own creation directly from the room where they left it, that item is safe during this first pickup phase. Taking it and placing it again removes this protection.
+
+On turns four and five, if a Writing kit is still in the current deck after claims, the highest eligible favourite-room roll of 4+ finds it. Ties use resident order. The author needs space, a speciality below III and no pending book or kit. Watch for the publication and decide whether to collect it before the next phase. This automatic publication alone earns no household bonus.
+
+Every story has a second ending worth 20 extra points. Win with the named guest at the destination and the guest at level II or higher in the hero’s speciality. For Clara’s duet, Alice needs Performance II in the Gallery. You can prepare a second book and carry two invitations. All qualities qualify. When multiple unworn objects qualify, the best quality counts.

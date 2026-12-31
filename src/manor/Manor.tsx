@@ -47,6 +47,9 @@ import {
   handbookGroups,
   planFor,
   goals,
+  encores,
+  encoreText,
+  lesson,
   goalText,
   guides,
   skills,
@@ -70,6 +73,7 @@ import {
   handLimit,
   initiative,
   roomOrder,
+  legacyInput,
   contenders,
   readyRecipes,
   hasSpace,
@@ -198,6 +202,9 @@ function Pitch({ deal, pick }: { deal: Deal; pick: () => void }) {
         <div className="v-line" />
         <b>{goalText(m.id)}</b>
         <Recipe pi={plans.indexOf(m.plan)} />
+        <small>
+          Optional · {encores[w].title} (+20) · {encoreText(w)}
+        </small>
         <span className="v-choose">
           Choose this goal <ArrowRight size={16} />
         </span>
@@ -412,6 +419,12 @@ export function Manor({ practice }: { practice: number }) {
     row.addEventListener("scroll", update);
     const focus = row.querySelector<HTMLElement>("[aria-current=step]");
     if (focus) {
+      // Guided cards may be in an overflow row which becomes visible after the recap closes.
+      focus.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+        behavior: "instant",
+      });
       row.scrollTop +=
         focus.getBoundingClientRect().top -
         row.getBoundingClientRect().top -
@@ -426,7 +439,7 @@ export function Manor({ practice }: { practice: number }) {
       resize.disconnect();
       row.removeEventListener("scroll", update);
     };
-  }, [next, assist, g.turn, g.hand.length, !!save]);
+  }, [next, assist, g.turn, g.hand.length, !!save, panel]);
   function handArrow(direction: -1 | 1) {
     const left = direction === -1;
     if (!(left ? edges.left : edges.right)) return null;
@@ -1479,6 +1492,27 @@ export function Manor({ practice }: { practice: number }) {
             <>
               {quest()}
               <p>{m.story}</p>
+              {legacyInput(g, m.product) && (
+                <p>
+                  Original deal · {label(legacyInput(g, m.product)!)} can still
+                  replace {label(m.plan.ingredients[0])}.
+                </p>
+              )}
+              <small>
+                On turns 4 and 5 a spare Writing kit in the deck goes to the
+                eligible resident with the highest favourite-room roll of 4+.
+                Watch for a new book in their favourite room.
+              </small>
+              <button
+                className="v-choice"
+                onClick={() => openEntry(lesson(hero, 2), encores[hero].guest)}
+              >
+                <Star size={18} />
+                <span>
+                  <b>Optional · {encores[hero].title} · +20</b>
+                  <small>{encoreText(hero)} Tap for the book.</small>
+                </span>
+              </button>
               <b>Bonus opportunities · 20 points each</b>
               <small>
                 Perfect finish on a 6 · Standard on 3–5 · Imperfect on 1–2. All
@@ -2138,7 +2172,14 @@ export function Manor({ practice }: { practice: number }) {
                 })()}
               {issue(g, play) && <p>{issue(g, play)}</p>}
               {call(play, "Play in " + rooms[here])}
-              {call({ op: "discard", id: card }, "Discard card")}
+              {next?.op === "discard" &&
+              card === next.id &&
+              next.discard?.length
+                ? call(
+                    next,
+                    "Discard " + [card, ...next.discard].map(label).join(" + "),
+                  )
+                : call({ op: "discard", id: card }, "Discard card")}
               <small>
                 Discarding is free. Keep up to seven when you end your turn.
               </small>
@@ -2151,7 +2192,11 @@ export function Manor({ practice }: { practice: number }) {
                 next.id === card &&
                 call(
                   next,
-                  "Exchange for " + label(next.extra!) + " · 1 action",
+                  "Exchange for " +
+                    [next.extra!, ...(next.more ?? []).map((p) => p.extra)]
+                      .map(label)
+                      .join(" + ") +
+                    " · 1 action",
                 )}
               <button className="v-btn" onClick={() => openEntry(key)}>
                 <BookOpen size={16} />
@@ -2201,6 +2246,11 @@ export function Manor({ practice }: { practice: number }) {
               <strong>
                 Turn {last + 1} · {eras[last % 3]} · Ten years passed
               </strong>
+              {[3, 6].includes(last + 1) && (
+                <small>
+                  Optional ending · {encores[hero].title} · {encoreText(hero)}
+                </small>
+              )}
               {g.history[last].frames
                 .filter((f) => f.phase === "Movement" && f.who === hero)
                 .map((f) => (
@@ -2219,14 +2269,15 @@ export function Manor({ practice }: { practice: number }) {
                         {f.room === m.room
                           ? "At the goal."
                           : routeBetween(g, f.room!, m.room).length +
-                            " doors to " +
+                            (routeBetween(g, f.room!, m.room).length === 1
+                              ? " door to "
+                              : " doors to ") +
                             rooms[m.room] +
                             "."}
                       </small>
                     </span>
                   </div>
                 ))}
-              {rollList(g.history[last])}
               {g.history[last].frames
                 .filter((f) => !["Room dice", "Movement"].includes(f.phase))
                 .map((f, i) => (
@@ -2247,6 +2298,7 @@ export function Manor({ practice }: { practice: number }) {
                     )}
                   </div>
                 ))}
+              {rollList(g.history[last])}
               {!g.history[last].changes.length && (
                 <p>Residents moved. No discoveries this turn.</p>
               )}
@@ -2281,7 +2333,9 @@ export function Manor({ practice }: { practice: number }) {
               </h2>
               <p>
                 {result.win
-                  ? m.ending
+                  ? result.bonuses[3]
+                    ? encores[hero].ending
+                    : m.ending
                   : !result.item
                     ? lastCraft?.object &&
                       base(lastCraft.object) === m.product &&
@@ -2323,6 +2377,7 @@ export function Manor({ practice }: { practice: number }) {
                       "Perfect quality",
                       "Three residents involved",
                       "Without Good Fortune",
+                      encores[hero].title + " · " + encoreText(hero),
                     ][i]
                   }
                 </span>

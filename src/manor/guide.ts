@@ -1,5 +1,14 @@
-import { names, homes, rooms } from "./house";
-import { goals, base, guides, label, lesson, innate } from "./catalog";
+import { names, homes, rooms, eras } from "./house";
+import {
+  goals,
+  base,
+  guides,
+  label,
+  lesson,
+  innate,
+  planFor,
+  source,
+} from "./catalog";
 import {
   at,
   shuffle,
@@ -42,9 +51,12 @@ function practice(id: number, seed: number): Deal | undefined {
     w = goal.who,
     royal = w === 4,
     home = homes[w],
-    author = royal ? 5 : w,
+    part = planFor(goal.plan.ingredients[0]),
+    author = part
+      ? innate.findIndex((row) => part.skills.every(([s, n]) => row[s] >= n))
+      : w,
     desk = homes[author];
-  const material = royal ? "paper" : goal.plan.ingredients[0],
+  const material = part?.ingredients[0] ?? goal.plan.ingredients[0],
     tool = royal ? lesson(2, 2) : goal.plan.tools[0],
     book = lesson(w, 3);
   const keep = [
@@ -52,11 +64,17 @@ function practice(id: number, seed: number): Deal | undefined {
     tool,
     book,
     "invite",
-    ...(royal ? ["reed", "royalPaper"] : []),
+    ...(part ? [part.id, ...part.ingredients, ...part.tools] : []),
   ];
   let ok = true;
   const act = (action: Action, title: string, why: string) => {
     if (!ok) return;
+    if (
+      action.id &&
+      source(action.id) >= 0 &&
+      g.hand.some((x) => x !== action.id && base(x) === base(action.id!))
+    )
+      title += " · " + eras[source(action.id)] + " copy";
     steps.push({ action, title, why, turn: g.turn, from: at(g) });
     ok = perform(g, action);
   };
@@ -91,16 +109,18 @@ function practice(id: number, seed: number): Deal | undefined {
   const play = (k: string, why: string, who?: number) =>
     act({ op: "play", id: find(k), who }, "Place " + label(k), why);
   function end(why: string) {
-    while (ok && g.hand.length > handLimit) {
-      const card = spare();
-      if (!card) {
+    if (ok && g.hand.length > handLimit) {
+      const extras = g.hand
+        .filter((x) => !keep.includes(base(x)) || find(base(x)) !== x)
+        .slice(0, g.hand.length - handLimit);
+      if (extras.length < g.hand.length - handLimit) {
         ok = false;
-        break;
+        return;
       }
       act(
-        { op: "discard", id: card },
-        "Discard " + label(card),
-        "Keep seven cards at turn end. Discards cost no actions.",
+        { op: "discard", id: extras[0], discard: extras.slice(1) },
+        "Trim hand · Tap " + label(extras[0]),
+        "Keep seven. Discard these spare cards together for free.",
       );
     }
     act({ op: "end" }, "End turn", why);
@@ -118,7 +138,7 @@ function practice(id: number, seed: number): Deal | undefined {
       "Only cards in your hand will survive the rewind.",
     );
   }
-  if (royal || innate[w][w] === 2) {
+  if (part || innate[w][w] === 2) {
     get(material);
     end("Keep " + label(material) + " in your hand until it is needed.");
   } else {
@@ -133,11 +153,24 @@ function practice(id: number, seed: number): Deal | undefined {
     );
     end("Leave the new book in the room for its author to read next turn.");
   }
-  if (royal) {
-    get("reed");
+  if (part) {
+    const other = [...part.ingredients, ...part.tools][1];
+    get(other);
     walk(desk);
-    play("paper", "Henry knows Botany II and Carpentry I.");
-    play("reed", "Henry makes Royal paper in the Conservatory.");
+    play(
+      material,
+      names[author] + " already has the skills to make " + part.name + ".",
+    );
+    play(
+      other,
+      "These supplies let " +
+        names[author] +
+        " make " +
+        part.name +
+        " in the " +
+        rooms[desk] +
+        ".",
+    );
   } else {
     get("kit");
     walk(desk);
@@ -154,7 +187,7 @@ function practice(id: number, seed: number): Deal | undefined {
     );
   }
   end("Look in the favourite room for the new creation.");
-  collect(desk, royal ? "royalPaper" : book);
+  collect(desk, part?.id ?? book);
   end(
     "Carry the creation back to the Past. Everyone returns to their starting skills.",
   );
@@ -175,6 +208,48 @@ function practice(id: number, seed: number): Deal | undefined {
     );
     end("Look for Performance II in the Ballroom.");
     collect(homes[2], tool);
+  } else if (part) {
+    get("kit");
+    walk(home);
+    play(
+      "kit",
+      names[w] + " will write the next " + label(lesson(w, 1)) + " volume.",
+    );
+    end(
+      innate[w][w] === 2
+        ? "Collect the master volume."
+        : "Leave volume II so the author can read it before writing again.",
+    );
+    if (innate[w][w] === 2) {
+      collect(home, book);
+      get(tool);
+    } else {
+      get("kit");
+      play(
+        "kit",
+        "The author can read volume II and write volume III in the same phase.",
+      );
+    }
+    end(
+      "Your skill book, crafted part and tool must all reach the last cycle.",
+    );
+    if (innate[w][w] === 1) {
+      collect(home, book);
+      if (!find(tool) && !find("invite")) {
+        const pairs = [tool, "invite"].map((k, i) => ({
+          id: g.hand.filter((c) => !keep.includes(base(c)))[i],
+          extra: g.piles[era(g)].find((x) => base(x) === k)!,
+        }));
+        if (pairs.some((x) => !x.id || !x.extra)) return;
+        act(
+          { op: "redraw", ...pairs[0], more: [pairs[1]] },
+          "Exchange two spare cards",
+          "Collect both " +
+            label(tool) +
+            " and a Formal invitation for one action.",
+        );
+      } else get(tool);
+    }
   } else {
     get(material);
     end("Save the " + label(material) + " for the final cycle.");
@@ -193,7 +268,7 @@ function practice(id: number, seed: number): Deal | undefined {
       : "Leave the reusable tool with the book.",
   );
   play(
-    royal ? "royalPaper" : material,
+    part?.id ?? material,
     "The favourite has first claim. Crafting is automatic.",
   );
   end("Check the result on the mat or in the favourite room.");

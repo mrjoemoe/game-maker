@@ -61,3 +61,96 @@ it("discards a group for free and rejects duplicate or missing cards atomically"
   expect(g.hand).toEqual([c]);
   expect(g.actions).toBe(5);
 });
+import { goals, planFor } from "./catalog";
+import { homes } from "./house";
+import { resolve } from "./rules";
+it("makes four goals span an intermediate creation and a master volume", () => {
+  const routes = goals.map((x) => planFor(x.plan.ingredients[0])?.id);
+  expect(routes).toEqual([
+    undefined,
+    "chime",
+    "filigree",
+    undefined,
+    "royalPaper",
+    "herbarium",
+  ]);
+});
+it("residents can publish independently with a spare physical kit in the second cycle", () => {
+  let opportunities = 0;
+  for (let seed = 1; seed <= 50; seed++) {
+    const g = start(0, seed);
+    for (let i = 0; i < 3; i++) {
+      while (g.hand.length > 7) perform(g, { op: "discard", id: g.hand[0] });
+      resolve(g);
+    }
+    const available = g.piles[0].some((x) => x.startsWith("kit:"));
+    while (g.hand.length > 7)
+      perform(g, {
+        op: "discard",
+        id: g.hand.find((x) => !x.startsWith("kit:")),
+      });
+    resolve(g);
+    const event = g.history[3].frames.find((x) => x.phase === "Publication");
+    if (event) {
+      opportunities++;
+      expect(available).toBe(true);
+      expect(event.room).toBe(homes[event.who!]);
+      expect(g.history[3].frames.some((f) => f.phase === "Inspiration")).toBe(
+        true,
+      );
+    }
+  }
+  expect(opportunities).toBeGreaterThan(5);
+});
+import { outcome } from "./rules";
+it("awards the optional ending only when the winning guest arrives with the second skill", () => {
+  const g = start(2);
+  g.done = true;
+  g.turn = 9;
+  g.places[2][2] = g.places[2][0] = goals[2].room;
+  g.items.push({
+    id: "violin:made:2:8:0",
+    era: 2,
+    quality: 4,
+    who: 2,
+    requires: [],
+    worn: false,
+  });
+  const simple = outcome(g);
+  expect(simple.win).toBe(true);
+  g.lessons.push({
+    era: 2,
+    id: "encore",
+    skill: 2,
+    level: 2,
+    turn: 8,
+    who: 0,
+    room: 4,
+  });
+  expect(outcome(g).points).toBe(simple.points + 20);
+  g.places[2][2] = homes[2];
+  expect(outcome(g).bonuses[3]).toBe(false);
+});
+
+it("the maker safely collects a fresh room craft and it is exposed again the following decade", () => {
+  let exposed = false,
+    ones = 0;
+  for (let seed = 1; seed <= 80; seed++) {
+    const g = start(1, seed),
+      id = "bird:made:1:0:0";
+    g.table.push({ id, madeBy: 1, requires: [], room: homes[1], era: 0 });
+    resolve(g);
+    if (
+      g.history[0].frames.some(
+        (f) => f.who === 1 && f.phase === "Kept" && f.roll === 1,
+      )
+    )
+      ones++;
+    expect(g.items.some((x) => x.id === id)).toBe(true);
+    resolve(g);
+    if (g.history[1].frames.some((f) => f.object === id && f.phase === "Loss"))
+      exposed = true;
+  }
+  expect(ones).toBeGreaterThan(1);
+  expect(exposed).toBe(true);
+});

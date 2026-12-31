@@ -192,7 +192,7 @@ export const plans: Plan[] = [
     ["machine"],
     "room",
   ),
-  recipe(1, "bird", "Clockwork bird", [[1, 3]], ["brass"], ["gears"], "room"),
+  recipe(1, "bird", "Clockwork bird", [[1, 3]], ["chime"], ["gears"], "room"),
   recipe(1, "projector", "Star projector", [[1, 2]], ["glass"], ["motor"]),
   recipe(
     1,
@@ -203,7 +203,7 @@ export const plans: Plan[] = [
     ["optics"],
     "room",
   ),
-  recipe(2, "violin", "Enchanted violin", [[2, 3]], ["wood"], ["strings"]),
+  recipe(2, "violin", "Enchanted violin", [[2, 3]], ["filigree"], ["strings"]),
   recipe(2, "box", "Music box", [[2, 2]], ["chime"], ["gears"], "room"),
   recipe(
     2,
@@ -248,7 +248,15 @@ export const plans: Plan[] = [
     "room",
   ),
   recipe(4, "treaty", "Signed treaty", [[4, 3]], ["parchment", "ink"]),
-  recipe(5, "rose", "Rare white rose", [[5, 3]], ["seeds"], ["soil"], "room"),
+  recipe(
+    5,
+    "rose",
+    "Rare white rose",
+    [[5, 3]],
+    ["herbarium"],
+    ["soil"],
+    "room",
+  ),
   recipe(5, "orchid", "Everlasting orchid", [[5, 2]], ["bulb"], ["frame"]),
   recipe(
     5,
@@ -273,8 +281,16 @@ export const plans: Plan[] = [
   ),
   recipe(null, "brocade", "Moonlit brocade", [[0, 2]], ["thread"], ["machine"]),
   recipe(null, "prism", "Cut prism", [[1, 2]], ["glass"], ["tools"]),
-  recipe(null, "chime", "Tuned chime", [[2, 1]], ["wire"], ["strings"]),
-  recipe(null, "filigree", "Gold filigree", [[0, 1]], ["wire"], ["tools"]),
+  recipe(null, "chime", "Tuned chime", [[2, 1]], ["wire"], ["strings"], "room"),
+  recipe(
+    null,
+    "filigree",
+    "Gold filigree",
+    [[0, 1]],
+    ["wire"],
+    ["tools"],
+    "room",
+  ),
   recipe(null, "inlay", "Silver inlay", [[3, 2]], ["filigree", "wood"]),
   recipe(null, "canvas", "Painted canvas", [[2, 1]], ["thread", "ink"]),
   recipe(
@@ -286,7 +302,15 @@ export const plans: Plan[] = [
     ["press"],
   ),
   recipe(null, "bulb", "Orchid bulb", [[5, 2]], ["seeds"], ["optics"]),
-  recipe(null, "herbarium", "Pressed flowers", [[5, 2]], ["lace", "reed"]),
+  recipe(
+    null,
+    "herbarium",
+    "Pressed flowers",
+    [[5, 2]],
+    ["lace", "reed"],
+    [],
+    "room",
+  ),
   recipe(null, "cell", "Power cell", [[1, 1]], ["battery", "wire"]),
   recipe(
     null,
@@ -372,7 +396,7 @@ const stories: [number, string, string, string, string][] = [
     2,
     "bell",
     "The Thirteenth Bell",
-    "Edmund hopes a brass nightingale can announce the missing hour.",
+    "Edmund hopes a singing nightingale can announce the missing hour.",
     "The bird sings a thirteenth note. Somewhere downstairs, Clara sings it back.",
   ],
   [
@@ -460,3 +484,56 @@ export const handbookGroups = [
       .sort((a, b) => label(a).localeCompare(label(b))),
   })),
 ];
+
+// A second resident can turn each victory into a different ending.
+export const encores = [
+  {
+    guest: 2,
+    title: "A matching hem",
+    ending:
+      "Clara slips a matching ribbon onto her wrist. The sisters take their bow together.",
+  },
+  {
+    guest: 3,
+    title: "The last cog",
+    ending:
+      "Thomas opens the bird’s chest and winds the little brass heart. The hour strikes twice.",
+  },
+  {
+    guest: 0,
+    title: "A duet",
+    ending:
+      "Alice remembers the harmony. Her voice and Clara’s strings fill the Gallery.",
+  },
+  {
+    guest: 1,
+    title: "A secret passage",
+    ending:
+      "Edmund presses the oak panelling. A real door opens behind the tiny one.",
+  },
+  {
+    guest: 2,
+    title: "A reconciliation",
+    ending:
+      "Clara reads the invitation aloud. The two families agree to sit at the same table.",
+  },
+  {
+    guest: 4,
+    title: "A garden for two",
+    ending:
+      "Margaret saves a cutting. The two of them plant the first rose of a new garden.",
+  },
+];
+export function encoreText(id: number) {
+  const { guest } = encores[id];
+  return (
+    names[guest] +
+    " joins " +
+    names[id] +
+    " in the " +
+    rooms[goals[id].room] +
+    " with " +
+    skills[id] +
+    " II or higher."
+  );
+}
